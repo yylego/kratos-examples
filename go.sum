@@ -10,10 +10,10 @@ github.com/yylego/formatgo v0.0.0 h1:P8sttCVb+cT6+B0UfjC1Bg80GxCFm56ONx4hnVBwMfk
 github.com/yylego/formatgo v0.0.0/go.mod h1:GplYsWVp1atmoWajHL3jRJghU01y7XZgQ686hcljgYo=
 github.com/yylego/kratos-compare v0.0.5 h1:/TiE+c7mS4ifn+FSKzz63HiAyxhOjC6dra5eEBLNFig=
 github.com/yylego/kratos-compare v0.0.5/go.mod h1:NFTWBrXDU0HWx7VFNp5n1trL/YK2zE8XDLE5oyE2OU4=
-github.com/yylego/kratos-examples/demo1kratos v0.0.7 h1:Kh7rfhuv6w4h4jxlv6oCzdKUFhJu73JKY3436a2I/iA=
-github.com/yylego/kratos-examples/demo1kratos v0.0.7/go.mod h1:2x6I4LT1ZwSiSX/dxAlOJg/xkuQPI63J1wp6LpFPrJA=
-github.com/yylego/kratos-examples/demo2kratos v0.0.7 h1:GItjrbB7InGc1mpIEP3/GbIvq5PJt66ZWNofUmRq2XA=
-github.com/yylego/kratos-examples/demo2kratos v0.0.7/go.mod h1:80wijb2m4U7y7KqJpJi0/f0FNBmjn01q1LrlG/JwlIs=
+github.com/yylego/kratos-examples/demo1kratos v0.0.8 h1:QOWgu6hB+H2vh2Im0KyUJ5ouejJDoT7h3/qWMbYgBvI=
+github.com/yylego/kratos-examples/demo1kratos v0.0.8/go.mod h1:SPeZ2Iivp9YLR8peXhXY/uWPPuSyBAYOJTtZ4g7KmTM=
+github.com/yylego/kratos-examples/demo2kratos v0.0.8 h1:dKdzHmMuS2OxIF/U8SfYqitZIgYcSUbyHcWnvG2sVDI=
+github.com/yylego/kratos-examples/demo2kratos v0.0.8/go.mod h1:Hk1wyBQFwm20RHQOjDmuhhuLzFXhjwBulMwOgssiNSU=
 github.com/yylego/must v0.0.2 h1:coNulJCxTpNvZLA3uIeoven/DVDI73WlBjGyV9k2rTc=
 github.com/yylego/must v0.0.2/go.mod h1:QAUOCv8eg1AgbVinTufXzutorDGWhv44qMiyVGJwTYU=
 github.com/yylego/osexec v0.0.3 h1:i7eQwxIigBc0dNSCQ1ELEJmfXwyWB6patG8FD0X9pas=

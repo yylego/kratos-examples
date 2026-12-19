@@ -153,10 +153,10 @@ The following projects are forked from kratos-examples, each demonstrating diffe
 
 ### Database choices
 
-| Choice     | Reason                                                                                                                                                                                                                                                                                    |
-| ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| GORM       | All forks can share the same Go models and transactions without a separate Ent code generation step.                                                                                                                                                                                      |
-| PostgreSQL | Both services need the same rows. Article creation and reassignment take a `FOR SHARE` lock that conflicts with `FOR UPDATE` on student deletion. The upstream tests use SQLite (`:memory:`) within one process. That setup cannot share rows across processes and lacks these row locks. |
+| Choice     | Reason                                                                                                                                                                                                                                                                              |
+| ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GORM       | All forks can share the same Go models and transactions without a separate Ent code generation step.                                                                                                                                                                                |
+| PostgreSQL | Both services need the same rows. Article creation and reassignment take a `FOR SHARE` lock that conflicts with `FOR UPDATE` on student deletion. The upstream tests use SQLite in RAM within one process. That setup cannot share rows across processes and lacks these row locks. |
 
 ### gRPC streams, SSE and WebSocket
 
