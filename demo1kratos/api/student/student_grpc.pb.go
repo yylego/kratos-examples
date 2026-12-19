@@ -19,11 +19,13 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	StudentService_CreateStudent_FullMethodName = "/student.StudentService/CreateStudent"
-	StudentService_UpdateStudent_FullMethodName = "/student.StudentService/UpdateStudent"
-	StudentService_DeleteStudent_FullMethodName = "/student.StudentService/DeleteStudent"
-	StudentService_GetStudent_FullMethodName    = "/student.StudentService/GetStudent"
-	StudentService_ListStudents_FullMethodName  = "/student.StudentService/ListStudents"
+	StudentService_CreateStudent_FullMethodName  = "/student.StudentService/CreateStudent"
+	StudentService_UpdateStudent_FullMethodName  = "/student.StudentService/UpdateStudent"
+	StudentService_DeleteStudent_FullMethodName  = "/student.StudentService/DeleteStudent"
+	StudentService_GetStudent_FullMethodName     = "/student.StudentService/GetStudent"
+	StudentService_ListStudents_FullMethodName   = "/student.StudentService/ListStudents"
+	StudentService_StreamStudents_FullMethodName = "/student.StudentService/StreamStudents"
+	StudentService_SyncStudents_FullMethodName   = "/student.StudentService/SyncStudents"
 )
 
 // StudentServiceClient is the client API for StudentService service.
@@ -35,6 +37,12 @@ type StudentServiceClient interface {
 	DeleteStudent(ctx context.Context, in *DeleteStudentRequest, opts ...grpc.CallOption) (*DeleteStudentReply, error)
 	GetStudent(ctx context.Context, in *GetStudentRequest, opts ...grpc.CallOption) (*GetStudentReply, error)
 	ListStudents(ctx context.Context, in *ListStudentsRequest, opts ...grpc.CallOption) (*ListStudentsReply, error)
+	// Stream one page of students, then close the stream.
+	// 逐条发送一页学生记录，发完即结束。
+	StreamStudents(ctx context.Context, in *ListStudentsRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[StudentInfo], error)
+	// Send a result with each change. Each change commits on its own.
+	// 每条变更独立提交，按请求顺序逐条返回结果。
+	SyncStudents(ctx context.Context, opts ...grpc.CallOption) (grpc.BidiStreamingClient[SyncStudentRequest, SyncStudentReply], error)
 }
 
 type studentServiceClient struct {
@@ -95,6 +103,38 @@ func (c *studentServiceClient) ListStudents(ctx context.Context, in *ListStudent
 	return out, nil
 }
 
+func (c *studentServiceClient) StreamStudents(ctx context.Context, in *ListStudentsRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[StudentInfo], error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	stream, err := c.cc.NewStream(ctx, &StudentService_ServiceDesc.Streams[0], StudentService_StreamStudents_FullMethodName, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	x := &grpc.GenericClientStream[ListStudentsRequest, StudentInfo]{ClientStream: stream}
+	if err := x.ClientStream.SendMsg(in); err != nil {
+		return nil, err
+	}
+	if err := x.ClientStream.CloseSend(); err != nil {
+		return nil, err
+	}
+	return x, nil
+}
+
+// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
+type StudentService_StreamStudentsClient = grpc.ServerStreamingClient[StudentInfo]
+
+func (c *studentServiceClient) SyncStudents(ctx context.Context, opts ...grpc.CallOption) (grpc.BidiStreamingClient[SyncStudentRequest, SyncStudentReply], error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	stream, err := c.cc.NewStream(ctx, &StudentService_ServiceDesc.Streams[1], StudentService_SyncStudents_FullMethodName, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	x := &grpc.GenericClientStream[SyncStudentRequest, SyncStudentReply]{ClientStream: stream}
+	return x, nil
+}
+
+// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
+type StudentService_SyncStudentsClient = grpc.BidiStreamingClient[SyncStudentRequest, SyncStudentReply]
+
 // StudentServiceServer is the server API for StudentService service.
 // All implementations must embed UnimplementedStudentServiceServer
 // for forward compatibility.
@@ -104,6 +144,12 @@ type StudentServiceServer interface {
 	DeleteStudent(context.Context, *DeleteStudentRequest) (*DeleteStudentReply, error)
 	GetStudent(context.Context, *GetStudentRequest) (*GetStudentReply, error)
 	ListStudents(context.Context, *ListStudentsRequest) (*ListStudentsReply, error)
+	// Stream one page of students, then close the stream.
+	// 逐条发送一页学生记录，发完即结束。
+	StreamStudents(*ListStudentsRequest, grpc.ServerStreamingServer[StudentInfo]) error
+	// Send a result with each change. Each change commits on its own.
+	// 每条变更独立提交，按请求顺序逐条返回结果。
+	SyncStudents(grpc.BidiStreamingServer[SyncStudentRequest, SyncStudentReply]) error
 	mustEmbedUnimplementedStudentServiceServer()
 }
 
@@ -128,6 +174,12 @@ func (UnimplementedStudentServiceServer) GetStudent(context.Context, *GetStudent
 }
 func (UnimplementedStudentServiceServer) ListStudents(context.Context, *ListStudentsRequest) (*ListStudentsReply, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListStudents not implemented")
+}
+func (UnimplementedStudentServiceServer) StreamStudents(*ListStudentsRequest, grpc.ServerStreamingServer[StudentInfo]) error {
+	return status.Error(codes.Unimplemented, "method StreamStudents not implemented")
+}
+func (UnimplementedStudentServiceServer) SyncStudents(grpc.BidiStreamingServer[SyncStudentRequest, SyncStudentReply]) error {
+	return status.Error(codes.Unimplemented, "method SyncStudents not implemented")
 }
 func (UnimplementedStudentServiceServer) mustEmbedUnimplementedStudentServiceServer() {}
 func (UnimplementedStudentServiceServer) testEmbeddedByValue()                        {}
@@ -240,6 +292,24 @@ func _StudentService_ListStudents_Handler(srv interface{}, ctx context.Context, 
 	return interceptor(ctx, in, info, handler)
 }
 
+func _StudentService_StreamStudents_Handler(srv interface{}, stream grpc.ServerStream) error {
+	m := new(ListStudentsRequest)
+	if err := stream.RecvMsg(m); err != nil {
+		return err
+	}
+	return srv.(StudentServiceServer).StreamStudents(m, &grpc.GenericServerStream[ListStudentsRequest, StudentInfo]{ServerStream: stream})
+}
+
+// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
+type StudentService_StreamStudentsServer = grpc.ServerStreamingServer[StudentInfo]
+
+func _StudentService_SyncStudents_Handler(srv interface{}, stream grpc.ServerStream) error {
+	return srv.(StudentServiceServer).SyncStudents(&grpc.GenericServerStream[SyncStudentRequest, SyncStudentReply]{ServerStream: stream})
+}
+
+// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
+type StudentService_SyncStudentsServer = grpc.BidiStreamingServer[SyncStudentRequest, SyncStudentReply]
+
 // StudentService_ServiceDesc is the grpc.ServiceDesc for StudentService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -268,6 +338,18 @@ var StudentService_ServiceDesc = grpc.ServiceDesc{
 			Handler:    _StudentService_ListStudents_Handler,
 		},
 	},
-	Streams:  []grpc.StreamDesc{},
+	Streams: []grpc.StreamDesc{
+		{
+			StreamName:    "StreamStudents",
+			Handler:       _StudentService_StreamStudents_Handler,
+			ServerStreams: true,
+		},
+		{
+			StreamName:    "SyncStudents",
+			Handler:       _StudentService_SyncStudents_Handler,
+			ServerStreams: true,
+			ClientStreams: true,
+		},
+	},
 	Metadata: "student/student.proto",
 }

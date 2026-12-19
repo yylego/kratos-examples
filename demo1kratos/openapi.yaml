@@ -6,6 +6,40 @@ info:
     title: StudentService API
     version: 0.0.1
 paths:
+    /streams/students:
+        get:
+            tags:
+                - StudentService
+            description: |-
+                Stream one page of students, then close the stream.
+                 逐条发送一页学生记录，发完即结束。
+            operationId: StudentService_StreamStudents
+            parameters:
+                - name: page
+                  in: query
+                  schema:
+                    type: integer
+                    format: int32
+                - name: pageSize
+                  in: query
+                  schema:
+                    type: integer
+                    format: int32
+                - name: sort
+                  in: query
+                  schema:
+                    type: string
+                - name: className
+                  in: query
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/student.StudentInfo'
     /students:
         get:
             tags:
@@ -22,6 +56,14 @@ paths:
                   schema:
                     type: integer
                     format: int32
+                - name: sort
+                  in: query
+                  schema:
+                    type: string
+                - name: className
+                  in: query
+                  schema:
+                    type: string
             responses:
                 "200":
                     description: OK
@@ -104,6 +146,27 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/student.DeleteStudentReply'
+    /sync/students:
+        post:
+            tags:
+                - StudentService
+            description: |-
+                Send a result with each change. Each change commits on its own.
+                 每条变更独立提交，按请求顺序逐条返回结果。
+            operationId: StudentService_SyncStudents
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/student.SyncStudentRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/student.SyncStudentReply'
 components:
     schemas:
         student.CreateStudentReply:
@@ -128,6 +191,13 @@ components:
             properties:
                 success:
                     type: boolean
+        student.DeleteStudentRequest:
+            required:
+                - id
+            type: object
+            properties:
+                id:
+                    type: string
         student.GetStudentReply:
             type: object
             properties:
@@ -155,6 +225,24 @@ components:
                     format: int32
                 className:
                     type: string
+        student.SyncStudentReply:
+            type: object
+            properties:
+                created:
+                    $ref: '#/components/schemas/student.StudentInfo'
+                updated:
+                    $ref: '#/components/schemas/student.StudentInfo'
+                deletedId:
+                    type: string
+        student.SyncStudentRequest:
+            type: object
+            properties:
+                create:
+                    $ref: '#/components/schemas/student.CreateStudentRequest'
+                update:
+                    $ref: '#/components/schemas/student.UpdateStudentRequest'
+                delete:
+                    $ref: '#/components/schemas/student.DeleteStudentRequest'
         student.UpdateStudentReply:
             type: object
             properties:
@@ -163,7 +251,6 @@ components:
         student.UpdateStudentRequest:
             required:
                 - id
-                - name
             type: object
             properties:
                 id:
@@ -175,5 +262,11 @@ components:
                     format: int32
                 className:
                     type: string
+                updateMask:
+                    type: string
+                    description: |-
+                        Omit to replace all editable fields. JSON paths: name, age, className. A selected name must be nonempty.
+                         省略时更新全部可写字段。JSON 路径可选 name、age、className，选中的姓名不能为空。
+                    format: field-mask
 tags:
     - name: StudentService

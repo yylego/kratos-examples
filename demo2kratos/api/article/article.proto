@@ -4,6 +4,7 @@ package article;
 
 import "google/api/annotations.proto";
 import "google/api/field_behavior.proto";
+import "google/protobuf/field_mask.proto";
 
 option go_package = "demo2kratos/api/article;article";
 
@@ -34,6 +35,21 @@ service ArticleService {
     option (google.api.http) = {get: "/articles"};
   }
 
+  // Stream one page of articles, then close the stream.
+  // 逐条发送一页文章记录，发完即结束。
+  rpc StreamArticles(ListArticlesRequest) returns (stream ArticleInfo) {
+    option (google.api.http) = {get: "/streams/articles"};
+  }
+
+  // Send a result with each change. Each change commits on its own.
+  // 每条变更独立提交，按请求顺序逐条返回结果。
+  rpc SyncArticles(stream SyncArticleRequest) returns (stream SyncArticleReply) {
+    option (google.api.http) = {
+      post: "/sync/articles"
+      body: "*"
+    };
+  }
+
   rpc ListStudentArticles(ListStudentArticlesRequest) returns (ListArticlesReply) {
     option (google.api.http) = {get: "/students/{student_id}/articles"};
   }
@@ -58,9 +74,12 @@ message CreateArticleReply {
 
 message UpdateArticleRequest {
   int64 id = 1 [(google.api.field_behavior) = REQUIRED];
-  string title = 2 [(google.api.field_behavior) = REQUIRED];
+  string title = 2;
   string content = 3;
-  int64 student_id = 4 [(google.api.field_behavior) = REQUIRED];
+  int64 student_id = 4;
+  // Omit to replace all editable fields. JSON paths: title, content, studentId. A new title must be nonempty and a new student ID must exist.
+  // 省略时更新全部可写字段。JSON 路径可选 title、content、studentId，选中的标题不能为空，新归属的学生必须存在。
+  google.protobuf.FieldMask update_mask = 5;
 }
 
 message UpdateArticleReply {
@@ -86,15 +105,35 @@ message GetArticleReply {
 message ListArticlesRequest {
   int32 page = 1;
   int32 page_size = 2;
+  string sort = 3;
+  string title = 4;
 }
 
 message ListStudentArticlesRequest {
   int64 student_id = 1 [(google.api.field_behavior) = REQUIRED];
   int32 page = 2;
   int32 page_size = 3;
+  string sort = 4;
+  string title = 5;
 }
 
 message ListArticlesReply {
   repeated ArticleInfo articles = 1;
   int32 count = 2;
+}
+
+message SyncArticleRequest {
+  oneof change {
+    CreateArticleRequest create = 1;
+    UpdateArticleRequest update = 2;
+    DeleteArticleRequest delete = 3;
+  }
+}
+
+message SyncArticleReply {
+  oneof result {
+    ArticleInfo created = 1;
+    ArticleInfo updated = 2;
+    int64 deleted_id = 3;
+  }
 }

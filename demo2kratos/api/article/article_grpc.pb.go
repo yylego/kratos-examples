@@ -24,6 +24,8 @@ const (
 	ArticleService_DeleteArticle_FullMethodName       = "/article.ArticleService/DeleteArticle"
 	ArticleService_GetArticle_FullMethodName          = "/article.ArticleService/GetArticle"
 	ArticleService_ListArticles_FullMethodName        = "/article.ArticleService/ListArticles"
+	ArticleService_StreamArticles_FullMethodName      = "/article.ArticleService/StreamArticles"
+	ArticleService_SyncArticles_FullMethodName        = "/article.ArticleService/SyncArticles"
 	ArticleService_ListStudentArticles_FullMethodName = "/article.ArticleService/ListStudentArticles"
 )
 
@@ -36,6 +38,12 @@ type ArticleServiceClient interface {
 	DeleteArticle(ctx context.Context, in *DeleteArticleRequest, opts ...grpc.CallOption) (*DeleteArticleReply, error)
 	GetArticle(ctx context.Context, in *GetArticleRequest, opts ...grpc.CallOption) (*GetArticleReply, error)
 	ListArticles(ctx context.Context, in *ListArticlesRequest, opts ...grpc.CallOption) (*ListArticlesReply, error)
+	// Stream one page of articles, then close the stream.
+	// 逐条发送一页文章记录，发完即结束。
+	StreamArticles(ctx context.Context, in *ListArticlesRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[ArticleInfo], error)
+	// Send a result with each change. Each change commits on its own.
+	// 每条变更独立提交，按请求顺序逐条返回结果。
+	SyncArticles(ctx context.Context, opts ...grpc.CallOption) (grpc.BidiStreamingClient[SyncArticleRequest, SyncArticleReply], error)
 	ListStudentArticles(ctx context.Context, in *ListStudentArticlesRequest, opts ...grpc.CallOption) (*ListArticlesReply, error)
 }
 
@@ -97,6 +105,38 @@ func (c *articleServiceClient) ListArticles(ctx context.Context, in *ListArticle
 	return out, nil
 }
 
+func (c *articleServiceClient) StreamArticles(ctx context.Context, in *ListArticlesRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[ArticleInfo], error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	stream, err := c.cc.NewStream(ctx, &ArticleService_ServiceDesc.Streams[0], ArticleService_StreamArticles_FullMethodName, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	x := &grpc.GenericClientStream[ListArticlesRequest, ArticleInfo]{ClientStream: stream}
+	if err := x.ClientStream.SendMsg(in); err != nil {
+		return nil, err
+	}
+	if err := x.ClientStream.CloseSend(); err != nil {
+		return nil, err
+	}
+	return x, nil
+}
+
+// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
+type ArticleService_StreamArticlesClient = grpc.ServerStreamingClient[ArticleInfo]
+
+func (c *articleServiceClient) SyncArticles(ctx context.Context, opts ...grpc.CallOption) (grpc.BidiStreamingClient[SyncArticleRequest, SyncArticleReply], error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	stream, err := c.cc.NewStream(ctx, &ArticleService_ServiceDesc.Streams[1], ArticleService_SyncArticles_FullMethodName, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	x := &grpc.GenericClientStream[SyncArticleRequest, SyncArticleReply]{ClientStream: stream}
+	return x, nil
+}
+
+// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
+type ArticleService_SyncArticlesClient = grpc.BidiStreamingClient[SyncArticleRequest, SyncArticleReply]
+
 func (c *articleServiceClient) ListStudentArticles(ctx context.Context, in *ListStudentArticlesRequest, opts ...grpc.CallOption) (*ListArticlesReply, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(ListArticlesReply)
@@ -116,6 +156,12 @@ type ArticleServiceServer interface {
 	DeleteArticle(context.Context, *DeleteArticleRequest) (*DeleteArticleReply, error)
 	GetArticle(context.Context, *GetArticleRequest) (*GetArticleReply, error)
 	ListArticles(context.Context, *ListArticlesRequest) (*ListArticlesReply, error)
+	// Stream one page of articles, then close the stream.
+	// 逐条发送一页文章记录，发完即结束。
+	StreamArticles(*ListArticlesRequest, grpc.ServerStreamingServer[ArticleInfo]) error
+	// Send a result with each change. Each change commits on its own.
+	// 每条变更独立提交，按请求顺序逐条返回结果。
+	SyncArticles(grpc.BidiStreamingServer[SyncArticleRequest, SyncArticleReply]) error
 	ListStudentArticles(context.Context, *ListStudentArticlesRequest) (*ListArticlesReply, error)
 	mustEmbedUnimplementedArticleServiceServer()
 }
@@ -141,6 +187,12 @@ func (UnimplementedArticleServiceServer) GetArticle(context.Context, *GetArticle
 }
 func (UnimplementedArticleServiceServer) ListArticles(context.Context, *ListArticlesRequest) (*ListArticlesReply, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListArticles not implemented")
+}
+func (UnimplementedArticleServiceServer) StreamArticles(*ListArticlesRequest, grpc.ServerStreamingServer[ArticleInfo]) error {
+	return status.Error(codes.Unimplemented, "method StreamArticles not implemented")
+}
+func (UnimplementedArticleServiceServer) SyncArticles(grpc.BidiStreamingServer[SyncArticleRequest, SyncArticleReply]) error {
+	return status.Error(codes.Unimplemented, "method SyncArticles not implemented")
 }
 func (UnimplementedArticleServiceServer) ListStudentArticles(context.Context, *ListStudentArticlesRequest) (*ListArticlesReply, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListStudentArticles not implemented")
@@ -256,6 +308,24 @@ func _ArticleService_ListArticles_Handler(srv interface{}, ctx context.Context, 
 	return interceptor(ctx, in, info, handler)
 }
 
+func _ArticleService_StreamArticles_Handler(srv interface{}, stream grpc.ServerStream) error {
+	m := new(ListArticlesRequest)
+	if err := stream.RecvMsg(m); err != nil {
+		return err
+	}
+	return srv.(ArticleServiceServer).StreamArticles(m, &grpc.GenericServerStream[ListArticlesRequest, ArticleInfo]{ServerStream: stream})
+}
+
+// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
+type ArticleService_StreamArticlesServer = grpc.ServerStreamingServer[ArticleInfo]
+
+func _ArticleService_SyncArticles_Handler(srv interface{}, stream grpc.ServerStream) error {
+	return srv.(ArticleServiceServer).SyncArticles(&grpc.GenericServerStream[SyncArticleRequest, SyncArticleReply]{ServerStream: stream})
+}
+
+// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
+type ArticleService_SyncArticlesServer = grpc.BidiStreamingServer[SyncArticleRequest, SyncArticleReply]
+
 func _ArticleService_ListStudentArticles_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(ListStudentArticlesRequest)
 	if err := dec(in); err != nil {
@@ -306,6 +376,18 @@ var ArticleService_ServiceDesc = grpc.ServiceDesc{
 			Handler:    _ArticleService_ListStudentArticles_Handler,
 		},
 	},
-	Streams:  []grpc.StreamDesc{},
+	Streams: []grpc.StreamDesc{
+		{
+			StreamName:    "StreamArticles",
+			Handler:       _ArticleService_StreamArticles_Handler,
+			ServerStreams: true,
+		},
+		{
+			StreamName:    "SyncArticles",
+			Handler:       _ArticleService_SyncArticles_Handler,
+			ServerStreams: true,
+			ClientStreams: true,
+		},
+	},
 	Metadata: "article/article.proto",
 }

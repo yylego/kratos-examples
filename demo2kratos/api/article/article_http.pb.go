@@ -22,6 +22,8 @@ const OperationArticleServiceDeleteArticle = "/article.ArticleService/DeleteArti
 const OperationArticleServiceGetArticle = "/article.ArticleService/GetArticle"
 const OperationArticleServiceListArticles = "/article.ArticleService/ListArticles"
 const OperationArticleServiceListStudentArticles = "/article.ArticleService/ListStudentArticles"
+const OperationArticleServiceStreamArticles = "/article.ArticleService/StreamArticles"
+const OperationArticleServiceSyncArticles = "/article.ArticleService/SyncArticles"
 const OperationArticleServiceUpdateArticle = "/article.ArticleService/UpdateArticle"
 
 type ArticleServiceHTTPServer interface {
@@ -30,6 +32,12 @@ type ArticleServiceHTTPServer interface {
 	GetArticle(context.Context, *GetArticleRequest) (*GetArticleReply, error)
 	ListArticles(context.Context, *ListArticlesRequest) (*ListArticlesReply, error)
 	ListStudentArticles(context.Context, *ListStudentArticlesRequest) (*ListArticlesReply, error)
+	// StreamArticles Stream one page of articles, then close the stream.
+	// 逐条发送一页文章记录，发完即结束。
+	StreamArticles(*ListArticlesRequest, ArticleService_StreamArticlesServer) error
+	// SyncArticles Send a result with each change. Each change commits on its own.
+	// 每条变更独立提交，按请求顺序逐条返回结果。
+	SyncArticles(ArticleService_SyncArticlesServer) error
 	UpdateArticle(context.Context, *UpdateArticleRequest) (*UpdateArticleReply, error)
 }
 
@@ -40,7 +48,32 @@ func RegisterArticleServiceHTTPServer(s *http.Server, srv ArticleServiceHTTPServ
 	r.Handle("DELETE", "/articles/{id}", _ArticleService_DeleteArticle0_HTTP_Handler(srv))
 	r.Handle("GET", "/articles/{id}", _ArticleService_GetArticle0_HTTP_Handler(srv))
 	r.Handle("GET", "/articles", _ArticleService_ListArticles0_HTTP_Handler(srv))
+	r.Handle("GET", "/streams/articles", _ArticleService_StreamArticles0_HTTP_Handler(srv))
+	r.Handle("GET", "/sync/articles", _ArticleService_SyncArticles0_HTTP_Handler(srv))
 	r.Handle("GET", "/students/{student_id}/articles", _ArticleService_ListStudentArticles0_HTTP_Handler(srv))
+}
+
+type ArticleService_StreamArticlesHTTPServer struct {
+	http.ServerStream
+}
+
+func (x *ArticleService_StreamArticlesHTTPServer) Send(m *ArticleInfo) error {
+	return x.ServerStream.Send(m)
+}
+
+type ArticleService_SyncArticlesHTTPServer struct {
+	http.ServerStream
+}
+
+func (x *ArticleService_SyncArticlesHTTPServer) Send(m *SyncArticleReply) error {
+	return x.ServerStream.Send(m)
+}
+func (x *ArticleService_SyncArticlesHTTPServer) Recv() (*SyncArticleRequest, error) {
+	m := new(SyncArticleRequest)
+	if err := x.ServerStream.Recv(m); err != nil {
+		return nil, err
+	}
+	return m, nil
 }
 
 func _ArticleService_CreateArticle0_HTTP_Handler(srv ArticleServiceHTTPServer) func(ctx http.Context) error {
@@ -147,6 +180,39 @@ func _ArticleService_ListArticles0_HTTP_Handler(srv ArticleServiceHTTPServer) fu
 	}
 }
 
+func _ArticleService_StreamArticles0_HTTP_Handler(srv ArticleServiceHTTPServer) func(ctx http.Context) error {
+	return func(ctx http.Context) error {
+		var in ListArticlesRequest
+		if err := ctx.BindQuery(&in); err != nil {
+			return err
+		}
+		stream := http.NewServerSentEventServerStream(ctx)
+		http.SetOperation(ctx, OperationArticleServiceStreamArticles)
+		h := ctx.Middleware(func(ctx context.Context, req interface{}) (interface{}, error) {
+			stream.SetContext(ctx)
+			return nil, srv.StreamArticles(req.(*ListArticlesRequest), &ArticleService_StreamArticlesHTTPServer{ServerStream: stream})
+		})
+		_, err := h(ctx, &in)
+		return stream.Close(err)
+	}
+}
+
+func _ArticleService_SyncArticles0_HTTP_Handler(srv ArticleServiceHTTPServer) func(ctx http.Context) error {
+	return func(ctx http.Context) error {
+		stream, err := http.NewWebSocketServerStream(ctx)
+		if err != nil {
+			return err
+		}
+		http.SetOperation(ctx, OperationArticleServiceSyncArticles)
+		h := ctx.Middleware(func(ctx context.Context, req interface{}) (interface{}, error) {
+			stream.SetContext(ctx)
+			return nil, srv.SyncArticles(&ArticleService_SyncArticlesHTTPServer{ServerStream: stream})
+		})
+		_, err = h(ctx, nil)
+		return stream.Close(err)
+	}
+}
+
 func _ArticleService_ListStudentArticles0_HTTP_Handler(srv ArticleServiceHTTPServer) func(ctx http.Context) error {
 	return func(ctx http.Context) error {
 		var in ListStudentArticlesRequest
@@ -175,6 +241,12 @@ type ArticleServiceHTTPClient interface {
 	GetArticle(ctx context.Context, req *GetArticleRequest, opts ...http.CallOption) (rsp *GetArticleReply, err error)
 	ListArticles(ctx context.Context, req *ListArticlesRequest, opts ...http.CallOption) (rsp *ListArticlesReply, err error)
 	ListStudentArticles(ctx context.Context, req *ListStudentArticlesRequest, opts ...http.CallOption) (rsp *ListArticlesReply, err error)
+	// StreamArticles Stream one page of articles, then close the stream.
+	// 逐条发送一页文章记录，发完即结束。
+	StreamArticles(ctx context.Context, req *ListArticlesRequest, opts ...http.CallOption) (ArticleService_StreamArticlesClient, error)
+	// SyncArticles Send a result with each change. Each change commits on its own.
+	// 每条变更独立提交，按请求顺序逐条返回结果。
+	SyncArticles(ctx context.Context, opts ...http.CallOption) (ArticleService_SyncArticlesClient, error)
 	UpdateArticle(ctx context.Context, req *UpdateArticleRequest, opts ...http.CallOption) (rsp *UpdateArticleReply, err error)
 }
 
@@ -184,6 +256,64 @@ type ArticleServiceHTTPClientImpl struct {
 
 func NewArticleServiceHTTPClient(client *http.Client) ArticleServiceHTTPClient {
 	return &ArticleServiceHTTPClientImpl{client}
+}
+
+type ArticleService_StreamArticlesHTTPClient struct {
+	http.ClientStream
+}
+
+func (x *ArticleService_StreamArticlesHTTPClient) Recv() (*ArticleInfo, error) {
+	m := new(ArticleInfo)
+	if err := x.ClientStream.Recv(m); err != nil {
+		return nil, err
+	}
+	return m, nil
+}
+
+type ArticleService_SyncArticlesHTTPClient struct {
+	http.ClientStream
+	ctx     context.Context
+	cc      *http.Client
+	pattern string
+	opts    []http.CallOption
+}
+
+func (x *ArticleService_SyncArticlesHTTPClient) open(m *SyncArticleRequest) error {
+	if x.ClientStream != nil {
+		return nil
+	}
+	opts := x.opts
+	path := http.BuildPath(x.pattern, m)
+	stream, err := x.cc.WebSocket(x.ctx, path, opts...)
+	if err != nil {
+		return err
+	}
+	x.ClientStream = stream
+	return nil
+}
+
+func (x *ArticleService_SyncArticlesHTTPClient) CloseSend() error {
+	if err := x.open(nil); err != nil {
+		return err
+	}
+	return x.ClientStream.CloseSend()
+}
+
+func (x *ArticleService_SyncArticlesHTTPClient) Send(m *SyncArticleRequest) error {
+	if err := x.open(m); err != nil {
+		return err
+	}
+	return x.ClientStream.Send(m)
+}
+func (x *ArticleService_SyncArticlesHTTPClient) Recv() (*SyncArticleReply, error) {
+	if err := x.open(nil); err != nil {
+		return nil, err
+	}
+	m := new(SyncArticleReply)
+	if err := x.ClientStream.Recv(m); err != nil {
+		return nil, err
+	}
+	return m, nil
 }
 
 func (c *ArticleServiceHTTPClientImpl) CreateArticle(ctx context.Context, in *CreateArticleRequest, opts ...http.CallOption) (*CreateArticleReply, error) {
@@ -265,6 +395,37 @@ func (c *ArticleServiceHTTPClientImpl) ListStudentArticles(ctx context.Context, 
 		return nil, err
 	}
 	return &out, nil
+}
+
+// StreamArticles Stream one page of articles, then close the stream.
+// 逐条发送一页文章记录，发完即结束。
+func (c *ArticleServiceHTTPClientImpl) StreamArticles(ctx context.Context, in *ListArticlesRequest, opts ...http.CallOption) (ArticleService_StreamArticlesClient, error) {
+	pattern := "/streams/articles"
+	path := http.BuildPath(pattern, in, http.WithQueryParams())
+	opts = append([]http.CallOption{
+		http.Accept("text/event-stream"),
+		http.ContentType("application/protojson"),
+		http.Operation(OperationArticleServiceStreamArticles),
+		http.PathTemplate(pattern),
+	}, opts...)
+	stream, err := c.cc.ServerSentEvent(ctx, "GET", path, nil, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return &ArticleService_StreamArticlesHTTPClient{ClientStream: stream}, nil
+}
+
+// SyncArticles Send a result with each change. Each change commits on its own.
+// 每条变更独立提交，按请求顺序逐条返回结果。
+func (c *ArticleServiceHTTPClientImpl) SyncArticles(ctx context.Context, opts ...http.CallOption) (ArticleService_SyncArticlesClient, error) {
+	pattern := "/sync/articles"
+	opts = append([]http.CallOption{
+		http.Accept("application/protojson"),
+		http.ContentType("application/protojson"),
+		http.Operation(OperationArticleServiceSyncArticles),
+		http.PathTemplate(pattern),
+	}, opts...)
+	return &ArticleService_SyncArticlesHTTPClient{ctx: ctx, cc: c.cc, pattern: pattern, opts: opts}, nil
 }
 
 func (c *ArticleServiceHTTPClientImpl) UpdateArticle(ctx context.Context, in *UpdateArticleRequest, opts ...http.CallOption) (*UpdateArticleReply, error) {

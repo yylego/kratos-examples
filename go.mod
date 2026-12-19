@@ -12,16 +12,16 @@ require (
 
 require (
 	github.com/pkg/errors v0.9.1 // indirect
-	github.com/yylego/done v0.0.0 // indirect
+	github.com/yylego/done v0.0.1 // indirect
 	github.com/yylego/erero v0.0.1 // indirect
-	github.com/yylego/must v0.0.1 // indirect
-	github.com/yylego/osexec v0.0.1 // indirect
+	github.com/yylego/must v0.0.2 // indirect
+	github.com/yylego/osexec v0.0.3 // indirect
 	github.com/yylego/printgo v0.0.0 // indirect
 	github.com/yylego/rese v0.0.1 // indirect
 	github.com/yylego/sure v0.0.4 // indirect
-	github.com/yylego/tern v0.0.0 // indirect
 	github.com/yylego/tint v0.0.0 // indirect
-	github.com/yylego/zaplog v0.0.2 // indirect
+	github.com/yylego/zaplog v0.0.3 // indirect
 	go.uber.org/multierr v1.11.0 // indirect
 	go.uber.org/zap v1.28.0 // indirect
+	go.uber.org/zap/exp v0.3.0 // indirect
 )

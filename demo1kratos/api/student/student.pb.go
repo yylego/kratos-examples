@@ -10,6 +10,7 @@ import (
 	_ "google.golang.org/genproto/googleapis/api/annotations"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
+	fieldmaskpb "google.golang.org/protobuf/types/known/fieldmaskpb"
 	reflect "reflect"
 	sync "sync"
 	unsafe "unsafe"
@@ -195,11 +196,14 @@ func (x *CreateStudentReply) GetStudent() *StudentInfo {
 }
 
 type UpdateStudentRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Id            int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
-	Name          string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
-	Age           int32                  `protobuf:"varint,3,opt,name=age,proto3" json:"age,omitempty"`
-	ClassName     string                 `protobuf:"bytes,4,opt,name=class_name,json=className,proto3" json:"class_name,omitempty"`
+	state     protoimpl.MessageState `protogen:"open.v1"`
+	Id        int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	Name      string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	Age       int32                  `protobuf:"varint,3,opt,name=age,proto3" json:"age,omitempty"`
+	ClassName string                 `protobuf:"bytes,4,opt,name=class_name,json=className,proto3" json:"class_name,omitempty"`
+	// Omit to replace all editable fields. JSON paths: name, age, className. A selected name must be nonempty.
+	// 省略时更新全部可写字段。JSON 路径可选 name、age、className，选中的姓名不能为空。
+	UpdateMask    *fieldmaskpb.FieldMask `protobuf:"bytes,5,opt,name=update_mask,json=updateMask,proto3" json:"update_mask,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -260,6 +264,13 @@ func (x *UpdateStudentRequest) GetClassName() string {
 		return x.ClassName
 	}
 	return ""
+}
+
+func (x *UpdateStudentRequest) GetUpdateMask() *fieldmaskpb.FieldMask {
+	if x != nil {
+		return x.UpdateMask
+	}
+	return nil
 }
 
 type UpdateStudentReply struct {
@@ -486,6 +497,8 @@ type ListStudentsRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Page          int32                  `protobuf:"varint,1,opt,name=page,proto3" json:"page,omitempty"`
 	PageSize      int32                  `protobuf:"varint,2,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
+	Sort          string                 `protobuf:"bytes,3,opt,name=sort,proto3" json:"sort,omitempty"`
+	ClassName     string                 `protobuf:"bytes,4,opt,name=class_name,json=className,proto3" json:"class_name,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -532,6 +545,20 @@ func (x *ListStudentsRequest) GetPageSize() int32 {
 		return x.PageSize
 	}
 	return 0
+}
+
+func (x *ListStudentsRequest) GetSort() string {
+	if x != nil {
+		return x.Sort
+	}
+	return ""
+}
+
+func (x *ListStudentsRequest) GetClassName() string {
+	if x != nil {
+		return x.ClassName
+	}
+	return ""
 }
 
 type ListStudentsReply struct {
@@ -586,11 +613,207 @@ func (x *ListStudentsReply) GetCount() int32 {
 	return 0
 }
 
+type SyncStudentRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Types that are valid to be assigned to Change:
+	//
+	//	*SyncStudentRequest_Create
+	//	*SyncStudentRequest_Update
+	//	*SyncStudentRequest_Delete
+	Change        isSyncStudentRequest_Change `protobuf_oneof:"change"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SyncStudentRequest) Reset() {
+	*x = SyncStudentRequest{}
+	mi := &file_student_student_proto_msgTypes[11]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SyncStudentRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SyncStudentRequest) ProtoMessage() {}
+
+func (x *SyncStudentRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_student_student_proto_msgTypes[11]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SyncStudentRequest.ProtoReflect.Descriptor instead.
+func (*SyncStudentRequest) Descriptor() ([]byte, []int) {
+	return file_student_student_proto_rawDescGZIP(), []int{11}
+}
+
+func (x *SyncStudentRequest) GetChange() isSyncStudentRequest_Change {
+	if x != nil {
+		return x.Change
+	}
+	return nil
+}
+
+func (x *SyncStudentRequest) GetCreate() *CreateStudentRequest {
+	if x != nil {
+		if x, ok := x.Change.(*SyncStudentRequest_Create); ok {
+			return x.Create
+		}
+	}
+	return nil
+}
+
+func (x *SyncStudentRequest) GetUpdate() *UpdateStudentRequest {
+	if x != nil {
+		if x, ok := x.Change.(*SyncStudentRequest_Update); ok {
+			return x.Update
+		}
+	}
+	return nil
+}
+
+func (x *SyncStudentRequest) GetDelete() *DeleteStudentRequest {
+	if x != nil {
+		if x, ok := x.Change.(*SyncStudentRequest_Delete); ok {
+			return x.Delete
+		}
+	}
+	return nil
+}
+
+type isSyncStudentRequest_Change interface {
+	isSyncStudentRequest_Change()
+}
+
+type SyncStudentRequest_Create struct {
+	Create *CreateStudentRequest `protobuf:"bytes,1,opt,name=create,proto3,oneof"`
+}
+
+type SyncStudentRequest_Update struct {
+	Update *UpdateStudentRequest `protobuf:"bytes,2,opt,name=update,proto3,oneof"`
+}
+
+type SyncStudentRequest_Delete struct {
+	Delete *DeleteStudentRequest `protobuf:"bytes,3,opt,name=delete,proto3,oneof"`
+}
+
+func (*SyncStudentRequest_Create) isSyncStudentRequest_Change() {}
+
+func (*SyncStudentRequest_Update) isSyncStudentRequest_Change() {}
+
+func (*SyncStudentRequest_Delete) isSyncStudentRequest_Change() {}
+
+type SyncStudentReply struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Types that are valid to be assigned to Result:
+	//
+	//	*SyncStudentReply_Created
+	//	*SyncStudentReply_Updated
+	//	*SyncStudentReply_DeletedId
+	Result        isSyncStudentReply_Result `protobuf_oneof:"result"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SyncStudentReply) Reset() {
+	*x = SyncStudentReply{}
+	mi := &file_student_student_proto_msgTypes[12]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SyncStudentReply) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SyncStudentReply) ProtoMessage() {}
+
+func (x *SyncStudentReply) ProtoReflect() protoreflect.Message {
+	mi := &file_student_student_proto_msgTypes[12]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SyncStudentReply.ProtoReflect.Descriptor instead.
+func (*SyncStudentReply) Descriptor() ([]byte, []int) {
+	return file_student_student_proto_rawDescGZIP(), []int{12}
+}
+
+func (x *SyncStudentReply) GetResult() isSyncStudentReply_Result {
+	if x != nil {
+		return x.Result
+	}
+	return nil
+}
+
+func (x *SyncStudentReply) GetCreated() *StudentInfo {
+	if x != nil {
+		if x, ok := x.Result.(*SyncStudentReply_Created); ok {
+			return x.Created
+		}
+	}
+	return nil
+}
+
+func (x *SyncStudentReply) GetUpdated() *StudentInfo {
+	if x != nil {
+		if x, ok := x.Result.(*SyncStudentReply_Updated); ok {
+			return x.Updated
+		}
+	}
+	return nil
+}
+
+func (x *SyncStudentReply) GetDeletedId() int64 {
+	if x != nil {
+		if x, ok := x.Result.(*SyncStudentReply_DeletedId); ok {
+			return x.DeletedId
+		}
+	}
+	return 0
+}
+
+type isSyncStudentReply_Result interface {
+	isSyncStudentReply_Result()
+}
+
+type SyncStudentReply_Created struct {
+	Created *StudentInfo `protobuf:"bytes,1,opt,name=created,proto3,oneof"`
+}
+
+type SyncStudentReply_Updated struct {
+	Updated *StudentInfo `protobuf:"bytes,2,opt,name=updated,proto3,oneof"`
+}
+
+type SyncStudentReply_DeletedId struct {
+	DeletedId int64 `protobuf:"varint,3,opt,name=deleted_id,json=deletedId,proto3,oneof"`
+}
+
+func (*SyncStudentReply_Created) isSyncStudentReply_Result() {}
+
+func (*SyncStudentReply_Updated) isSyncStudentReply_Result() {}
+
+func (*SyncStudentReply_DeletedId) isSyncStudentReply_Result() {}
+
 var File_student_student_proto protoreflect.FileDescriptor
 
 const file_student_student_proto_rawDesc = "" +
 	"\n" +
-	"\x15student/student.proto\x12\astudent\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/api/field_behavior.proto\"b\n" +
+	"\x15student/student.proto\x12\astudent\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a google/protobuf/field_mask.proto\"b\n" +
 	"\vStudentInfo\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x10\n" +
@@ -603,13 +826,15 @@ const file_student_student_proto_rawDesc = "" +
 	"\n" +
 	"class_name\x18\x03 \x01(\tR\tclassName\"D\n" +
 	"\x12CreateStudentReply\x12.\n" +
-	"\astudent\x18\x01 \x01(\v2\x14.student.StudentInfoR\astudent\"u\n" +
+	"\astudent\x18\x01 \x01(\v2\x14.student.StudentInfoR\astudent\"\xad\x01\n" +
 	"\x14UpdateStudentRequest\x12\x13\n" +
-	"\x02id\x18\x01 \x01(\x03B\x03\xe0A\x02R\x02id\x12\x17\n" +
-	"\x04name\x18\x02 \x01(\tB\x03\xe0A\x02R\x04name\x12\x10\n" +
+	"\x02id\x18\x01 \x01(\x03B\x03\xe0A\x02R\x02id\x12\x12\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\x12\x10\n" +
 	"\x03age\x18\x03 \x01(\x05R\x03age\x12\x1d\n" +
 	"\n" +
-	"class_name\x18\x04 \x01(\tR\tclassName\"D\n" +
+	"class_name\x18\x04 \x01(\tR\tclassName\x12;\n" +
+	"\vupdate_mask\x18\x05 \x01(\v2\x1a.google.protobuf.FieldMaskR\n" +
+	"updateMask\"D\n" +
 	"\x12UpdateStudentReply\x12.\n" +
 	"\astudent\x18\x01 \x01(\v2\x14.student.StudentInfoR\astudent\"+\n" +
 	"\x14DeleteStudentRequest\x12\x13\n" +
@@ -619,20 +844,36 @@ const file_student_student_proto_rawDesc = "" +
 	"\x11GetStudentRequest\x12\x13\n" +
 	"\x02id\x18\x01 \x01(\x03B\x03\xe0A\x02R\x02id\"A\n" +
 	"\x0fGetStudentReply\x12.\n" +
-	"\astudent\x18\x01 \x01(\v2\x14.student.StudentInfoR\astudent\"F\n" +
+	"\astudent\x18\x01 \x01(\v2\x14.student.StudentInfoR\astudent\"y\n" +
 	"\x13ListStudentsRequest\x12\x12\n" +
 	"\x04page\x18\x01 \x01(\x05R\x04page\x12\x1b\n" +
-	"\tpage_size\x18\x02 \x01(\x05R\bpageSize\"[\n" +
+	"\tpage_size\x18\x02 \x01(\x05R\bpageSize\x12\x12\n" +
+	"\x04sort\x18\x03 \x01(\tR\x04sort\x12\x1d\n" +
+	"\n" +
+	"class_name\x18\x04 \x01(\tR\tclassName\"[\n" +
 	"\x11ListStudentsReply\x120\n" +
 	"\bstudents\x18\x01 \x03(\v2\x14.student.StudentInfoR\bstudents\x12\x14\n" +
-	"\x05count\x18\x02 \x01(\x05R\x05count2\xf9\x03\n" +
+	"\x05count\x18\x02 \x01(\x05R\x05count\"\xc9\x01\n" +
+	"\x12SyncStudentRequest\x127\n" +
+	"\x06create\x18\x01 \x01(\v2\x1d.student.CreateStudentRequestH\x00R\x06create\x127\n" +
+	"\x06update\x18\x02 \x01(\v2\x1d.student.UpdateStudentRequestH\x00R\x06update\x127\n" +
+	"\x06delete\x18\x03 \x01(\v2\x1d.student.DeleteStudentRequestH\x00R\x06deleteB\b\n" +
+	"\x06change\"\xa1\x01\n" +
+	"\x10SyncStudentReply\x120\n" +
+	"\acreated\x18\x01 \x01(\v2\x14.student.StudentInfoH\x00R\acreated\x120\n" +
+	"\aupdated\x18\x02 \x01(\v2\x14.student.StudentInfoH\x00R\aupdated\x12\x1f\n" +
+	"\n" +
+	"deleted_id\x18\x03 \x01(\x03H\x00R\tdeletedIdB\b\n" +
+	"\x06result2\xc3\x05\n" +
 	"\x0eStudentService\x12a\n" +
 	"\rCreateStudent\x12\x1d.student.CreateStudentRequest\x1a\x1b.student.CreateStudentReply\"\x14\x82\xd3\xe4\x93\x02\x0e:\x01*\"\t/students\x12f\n" +
 	"\rUpdateStudent\x12\x1d.student.UpdateStudentRequest\x1a\x1b.student.UpdateStudentReply\"\x19\x82\xd3\xe4\x93\x02\x13:\x01*\x1a\x0e/students/{id}\x12c\n" +
 	"\rDeleteStudent\x12\x1d.student.DeleteStudentRequest\x1a\x1b.student.DeleteStudentReply\"\x16\x82\xd3\xe4\x93\x02\x10*\x0e/students/{id}\x12Z\n" +
 	"\n" +
 	"GetStudent\x12\x1a.student.GetStudentRequest\x1a\x18.student.GetStudentReply\"\x16\x82\xd3\xe4\x93\x02\x10\x12\x0e/students/{id}\x12[\n" +
-	"\fListStudents\x12\x1c.student.ListStudentsRequest\x1a\x1a.student.ListStudentsReply\"\x11\x82\xd3\xe4\x93\x02\v\x12\t/studentsB!Z\x1fdemo1kratos/api/student;studentb\x06proto3"
+	"\fListStudents\x12\x1c.student.ListStudentsRequest\x1a\x1a.student.ListStudentsReply\"\x11\x82\xd3\xe4\x93\x02\v\x12\t/students\x12a\n" +
+	"\x0eStreamStudents\x12\x1c.student.ListStudentsRequest\x1a\x14.student.StudentInfo\"\x19\x82\xd3\xe4\x93\x02\x13\x12\x11/streams/students0\x01\x12e\n" +
+	"\fSyncStudents\x12\x1b.student.SyncStudentRequest\x1a\x19.student.SyncStudentReply\"\x19\x82\xd3\xe4\x93\x02\x13:\x01*\"\x0e/sync/students(\x010\x01B!Z\x1fdemo1kratos/api/student;studentb\x06proto3"
 
 var (
 	file_student_student_proto_rawDescOnce sync.Once
@@ -646,40 +887,53 @@ func file_student_student_proto_rawDescGZIP() []byte {
 	return file_student_student_proto_rawDescData
 }
 
-var file_student_student_proto_msgTypes = make([]protoimpl.MessageInfo, 11)
+var file_student_student_proto_msgTypes = make([]protoimpl.MessageInfo, 13)
 var file_student_student_proto_goTypes = []any{
-	(*StudentInfo)(nil),          // 0: student.StudentInfo
-	(*CreateStudentRequest)(nil), // 1: student.CreateStudentRequest
-	(*CreateStudentReply)(nil),   // 2: student.CreateStudentReply
-	(*UpdateStudentRequest)(nil), // 3: student.UpdateStudentRequest
-	(*UpdateStudentReply)(nil),   // 4: student.UpdateStudentReply
-	(*DeleteStudentRequest)(nil), // 5: student.DeleteStudentRequest
-	(*DeleteStudentReply)(nil),   // 6: student.DeleteStudentReply
-	(*GetStudentRequest)(nil),    // 7: student.GetStudentRequest
-	(*GetStudentReply)(nil),      // 8: student.GetStudentReply
-	(*ListStudentsRequest)(nil),  // 9: student.ListStudentsRequest
-	(*ListStudentsReply)(nil),    // 10: student.ListStudentsReply
+	(*StudentInfo)(nil),           // 0: student.StudentInfo
+	(*CreateStudentRequest)(nil),  // 1: student.CreateStudentRequest
+	(*CreateStudentReply)(nil),    // 2: student.CreateStudentReply
+	(*UpdateStudentRequest)(nil),  // 3: student.UpdateStudentRequest
+	(*UpdateStudentReply)(nil),    // 4: student.UpdateStudentReply
+	(*DeleteStudentRequest)(nil),  // 5: student.DeleteStudentRequest
+	(*DeleteStudentReply)(nil),    // 6: student.DeleteStudentReply
+	(*GetStudentRequest)(nil),     // 7: student.GetStudentRequest
+	(*GetStudentReply)(nil),       // 8: student.GetStudentReply
+	(*ListStudentsRequest)(nil),   // 9: student.ListStudentsRequest
+	(*ListStudentsReply)(nil),     // 10: student.ListStudentsReply
+	(*SyncStudentRequest)(nil),    // 11: student.SyncStudentRequest
+	(*SyncStudentReply)(nil),      // 12: student.SyncStudentReply
+	(*fieldmaskpb.FieldMask)(nil), // 13: google.protobuf.FieldMask
 }
 var file_student_student_proto_depIdxs = []int32{
 	0,  // 0: student.CreateStudentReply.student:type_name -> student.StudentInfo
-	0,  // 1: student.UpdateStudentReply.student:type_name -> student.StudentInfo
-	0,  // 2: student.GetStudentReply.student:type_name -> student.StudentInfo
-	0,  // 3: student.ListStudentsReply.students:type_name -> student.StudentInfo
-	1,  // 4: student.StudentService.CreateStudent:input_type -> student.CreateStudentRequest
-	3,  // 5: student.StudentService.UpdateStudent:input_type -> student.UpdateStudentRequest
-	5,  // 6: student.StudentService.DeleteStudent:input_type -> student.DeleteStudentRequest
-	7,  // 7: student.StudentService.GetStudent:input_type -> student.GetStudentRequest
-	9,  // 8: student.StudentService.ListStudents:input_type -> student.ListStudentsRequest
-	2,  // 9: student.StudentService.CreateStudent:output_type -> student.CreateStudentReply
-	4,  // 10: student.StudentService.UpdateStudent:output_type -> student.UpdateStudentReply
-	6,  // 11: student.StudentService.DeleteStudent:output_type -> student.DeleteStudentReply
-	8,  // 12: student.StudentService.GetStudent:output_type -> student.GetStudentReply
-	10, // 13: student.StudentService.ListStudents:output_type -> student.ListStudentsReply
-	9,  // [9:14] is the sub-list for method output_type
-	4,  // [4:9] is the sub-list for method input_type
-	4,  // [4:4] is the sub-list for extension type_name
-	4,  // [4:4] is the sub-list for extension extendee
-	0,  // [0:4] is the sub-list for field type_name
+	13, // 1: student.UpdateStudentRequest.update_mask:type_name -> google.protobuf.FieldMask
+	0,  // 2: student.UpdateStudentReply.student:type_name -> student.StudentInfo
+	0,  // 3: student.GetStudentReply.student:type_name -> student.StudentInfo
+	0,  // 4: student.ListStudentsReply.students:type_name -> student.StudentInfo
+	1,  // 5: student.SyncStudentRequest.create:type_name -> student.CreateStudentRequest
+	3,  // 6: student.SyncStudentRequest.update:type_name -> student.UpdateStudentRequest
+	5,  // 7: student.SyncStudentRequest.delete:type_name -> student.DeleteStudentRequest
+	0,  // 8: student.SyncStudentReply.created:type_name -> student.StudentInfo
+	0,  // 9: student.SyncStudentReply.updated:type_name -> student.StudentInfo
+	1,  // 10: student.StudentService.CreateStudent:input_type -> student.CreateStudentRequest
+	3,  // 11: student.StudentService.UpdateStudent:input_type -> student.UpdateStudentRequest
+	5,  // 12: student.StudentService.DeleteStudent:input_type -> student.DeleteStudentRequest
+	7,  // 13: student.StudentService.GetStudent:input_type -> student.GetStudentRequest
+	9,  // 14: student.StudentService.ListStudents:input_type -> student.ListStudentsRequest
+	9,  // 15: student.StudentService.StreamStudents:input_type -> student.ListStudentsRequest
+	11, // 16: student.StudentService.SyncStudents:input_type -> student.SyncStudentRequest
+	2,  // 17: student.StudentService.CreateStudent:output_type -> student.CreateStudentReply
+	4,  // 18: student.StudentService.UpdateStudent:output_type -> student.UpdateStudentReply
+	6,  // 19: student.StudentService.DeleteStudent:output_type -> student.DeleteStudentReply
+	8,  // 20: student.StudentService.GetStudent:output_type -> student.GetStudentReply
+	10, // 21: student.StudentService.ListStudents:output_type -> student.ListStudentsReply
+	0,  // 22: student.StudentService.StreamStudents:output_type -> student.StudentInfo
+	12, // 23: student.StudentService.SyncStudents:output_type -> student.SyncStudentReply
+	17, // [17:24] is the sub-list for method output_type
+	10, // [10:17] is the sub-list for method input_type
+	10, // [10:10] is the sub-list for extension type_name
+	10, // [10:10] is the sub-list for extension extendee
+	0,  // [0:10] is the sub-list for field type_name
 }
 
 func init() { file_student_student_proto_init() }
@@ -687,13 +941,23 @@ func file_student_student_proto_init() {
 	if File_student_student_proto != nil {
 		return
 	}
+	file_student_student_proto_msgTypes[11].OneofWrappers = []any{
+		(*SyncStudentRequest_Create)(nil),
+		(*SyncStudentRequest_Update)(nil),
+		(*SyncStudentRequest_Delete)(nil),
+	}
+	file_student_student_proto_msgTypes[12].OneofWrappers = []any{
+		(*SyncStudentReply_Created)(nil),
+		(*SyncStudentReply_Updated)(nil),
+		(*SyncStudentReply_DeletedId)(nil),
+	}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_student_student_proto_rawDesc), len(file_student_student_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   11,
+			NumMessages:   13,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

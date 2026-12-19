@@ -22,6 +22,14 @@ paths:
                   schema:
                     type: integer
                     format: int32
+                - name: sort
+                  in: query
+                  schema:
+                    type: string
+                - name: title
+                  in: query
+                  schema:
+                    type: string
             responses:
                 "200":
                     description: OK
@@ -104,6 +112,40 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/article.DeleteArticleReply'
+    /streams/articles:
+        get:
+            tags:
+                - ArticleService
+            description: |-
+                Stream one page of articles, then close the stream.
+                 逐条发送一页文章记录，发完即结束。
+            operationId: ArticleService_StreamArticles
+            parameters:
+                - name: page
+                  in: query
+                  schema:
+                    type: integer
+                    format: int32
+                - name: pageSize
+                  in: query
+                  schema:
+                    type: integer
+                    format: int32
+                - name: sort
+                  in: query
+                  schema:
+                    type: string
+                - name: title
+                  in: query
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/article.ArticleInfo'
     /students/{studentId}/articles:
         get:
             tags:
@@ -125,6 +167,14 @@ paths:
                   schema:
                     type: integer
                     format: int32
+                - name: sort
+                  in: query
+                  schema:
+                    type: string
+                - name: title
+                  in: query
+                  schema:
+                    type: string
             responses:
                 "200":
                     description: OK
@@ -132,6 +182,27 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/article.ListArticlesReply'
+    /sync/articles:
+        post:
+            tags:
+                - ArticleService
+            description: |-
+                Send a result with each change. Each change commits on its own.
+                 每条变更独立提交，按请求顺序逐条返回结果。
+            operationId: ArticleService_SyncArticles
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/article.SyncArticleRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/article.SyncArticleReply'
 components:
     schemas:
         article.ArticleInfo:
@@ -167,6 +238,13 @@ components:
             properties:
                 success:
                     type: boolean
+        article.DeleteArticleRequest:
+            required:
+                - id
+            type: object
+            properties:
+                id:
+                    type: string
         article.GetArticleReply:
             type: object
             properties:
@@ -182,6 +260,24 @@ components:
                 count:
                     type: integer
                     format: int32
+        article.SyncArticleReply:
+            type: object
+            properties:
+                created:
+                    $ref: '#/components/schemas/article.ArticleInfo'
+                updated:
+                    $ref: '#/components/schemas/article.ArticleInfo'
+                deletedId:
+                    type: string
+        article.SyncArticleRequest:
+            type: object
+            properties:
+                create:
+                    $ref: '#/components/schemas/article.CreateArticleRequest'
+                update:
+                    $ref: '#/components/schemas/article.UpdateArticleRequest'
+                delete:
+                    $ref: '#/components/schemas/article.DeleteArticleRequest'
         article.UpdateArticleReply:
             type: object
             properties:
@@ -190,8 +286,6 @@ components:
         article.UpdateArticleRequest:
             required:
                 - id
-                - title
-                - studentId
             type: object
             properties:
                 id:
@@ -202,5 +296,11 @@ components:
                     type: string
                 studentId:
                     type: string
+                updateMask:
+                    type: string
+                    description: |-
+                        Omit to replace all editable fields. JSON paths: title, content, studentId. A new title must be nonempty and a new student ID must exist.
+                         省略时更新全部可写字段。JSON 路径可选 title、content、studentId，选中的标题不能为空，新归属的学生必须存在。
+                    format: field-mask
 tags:
     - name: ArticleService

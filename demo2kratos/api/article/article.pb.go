@@ -10,6 +10,7 @@ import (
 	_ "google.golang.org/genproto/googleapis/api/annotations"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
+	fieldmaskpb "google.golang.org/protobuf/types/known/fieldmaskpb"
 	reflect "reflect"
 	sync "sync"
 	unsafe "unsafe"
@@ -195,11 +196,14 @@ func (x *CreateArticleReply) GetArticle() *ArticleInfo {
 }
 
 type UpdateArticleRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Id            int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
-	Title         string                 `protobuf:"bytes,2,opt,name=title,proto3" json:"title,omitempty"`
-	Content       string                 `protobuf:"bytes,3,opt,name=content,proto3" json:"content,omitempty"`
-	StudentId     int64                  `protobuf:"varint,4,opt,name=student_id,json=studentId,proto3" json:"student_id,omitempty"`
+	state     protoimpl.MessageState `protogen:"open.v1"`
+	Id        int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	Title     string                 `protobuf:"bytes,2,opt,name=title,proto3" json:"title,omitempty"`
+	Content   string                 `protobuf:"bytes,3,opt,name=content,proto3" json:"content,omitempty"`
+	StudentId int64                  `protobuf:"varint,4,opt,name=student_id,json=studentId,proto3" json:"student_id,omitempty"`
+	// Omit to replace all editable fields. JSON paths: title, content, studentId. A new title must be nonempty and a new student ID must exist.
+	// 省略时更新全部可写字段。JSON 路径可选 title、content、studentId，选中的标题不能为空，新归属的学生必须存在。
+	UpdateMask    *fieldmaskpb.FieldMask `protobuf:"bytes,5,opt,name=update_mask,json=updateMask,proto3" json:"update_mask,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -260,6 +264,13 @@ func (x *UpdateArticleRequest) GetStudentId() int64 {
 		return x.StudentId
 	}
 	return 0
+}
+
+func (x *UpdateArticleRequest) GetUpdateMask() *fieldmaskpb.FieldMask {
+	if x != nil {
+		return x.UpdateMask
+	}
+	return nil
 }
 
 type UpdateArticleReply struct {
@@ -486,6 +497,8 @@ type ListArticlesRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Page          int32                  `protobuf:"varint,1,opt,name=page,proto3" json:"page,omitempty"`
 	PageSize      int32                  `protobuf:"varint,2,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
+	Sort          string                 `protobuf:"bytes,3,opt,name=sort,proto3" json:"sort,omitempty"`
+	Title         string                 `protobuf:"bytes,4,opt,name=title,proto3" json:"title,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -534,11 +547,27 @@ func (x *ListArticlesRequest) GetPageSize() int32 {
 	return 0
 }
 
+func (x *ListArticlesRequest) GetSort() string {
+	if x != nil {
+		return x.Sort
+	}
+	return ""
+}
+
+func (x *ListArticlesRequest) GetTitle() string {
+	if x != nil {
+		return x.Title
+	}
+	return ""
+}
+
 type ListStudentArticlesRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	StudentId     int64                  `protobuf:"varint,1,opt,name=student_id,json=studentId,proto3" json:"student_id,omitempty"`
 	Page          int32                  `protobuf:"varint,2,opt,name=page,proto3" json:"page,omitempty"`
 	PageSize      int32                  `protobuf:"varint,3,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
+	Sort          string                 `protobuf:"bytes,4,opt,name=sort,proto3" json:"sort,omitempty"`
+	Title         string                 `protobuf:"bytes,5,opt,name=title,proto3" json:"title,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -594,6 +623,20 @@ func (x *ListStudentArticlesRequest) GetPageSize() int32 {
 	return 0
 }
 
+func (x *ListStudentArticlesRequest) GetSort() string {
+	if x != nil {
+		return x.Sort
+	}
+	return ""
+}
+
+func (x *ListStudentArticlesRequest) GetTitle() string {
+	if x != nil {
+		return x.Title
+	}
+	return ""
+}
+
 type ListArticlesReply struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Articles      []*ArticleInfo         `protobuf:"bytes,1,rep,name=articles,proto3" json:"articles,omitempty"`
@@ -646,11 +689,207 @@ func (x *ListArticlesReply) GetCount() int32 {
 	return 0
 }
 
+type SyncArticleRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Types that are valid to be assigned to Change:
+	//
+	//	*SyncArticleRequest_Create
+	//	*SyncArticleRequest_Update
+	//	*SyncArticleRequest_Delete
+	Change        isSyncArticleRequest_Change `protobuf_oneof:"change"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SyncArticleRequest) Reset() {
+	*x = SyncArticleRequest{}
+	mi := &file_article_article_proto_msgTypes[12]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SyncArticleRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SyncArticleRequest) ProtoMessage() {}
+
+func (x *SyncArticleRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_article_article_proto_msgTypes[12]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SyncArticleRequest.ProtoReflect.Descriptor instead.
+func (*SyncArticleRequest) Descriptor() ([]byte, []int) {
+	return file_article_article_proto_rawDescGZIP(), []int{12}
+}
+
+func (x *SyncArticleRequest) GetChange() isSyncArticleRequest_Change {
+	if x != nil {
+		return x.Change
+	}
+	return nil
+}
+
+func (x *SyncArticleRequest) GetCreate() *CreateArticleRequest {
+	if x != nil {
+		if x, ok := x.Change.(*SyncArticleRequest_Create); ok {
+			return x.Create
+		}
+	}
+	return nil
+}
+
+func (x *SyncArticleRequest) GetUpdate() *UpdateArticleRequest {
+	if x != nil {
+		if x, ok := x.Change.(*SyncArticleRequest_Update); ok {
+			return x.Update
+		}
+	}
+	return nil
+}
+
+func (x *SyncArticleRequest) GetDelete() *DeleteArticleRequest {
+	if x != nil {
+		if x, ok := x.Change.(*SyncArticleRequest_Delete); ok {
+			return x.Delete
+		}
+	}
+	return nil
+}
+
+type isSyncArticleRequest_Change interface {
+	isSyncArticleRequest_Change()
+}
+
+type SyncArticleRequest_Create struct {
+	Create *CreateArticleRequest `protobuf:"bytes,1,opt,name=create,proto3,oneof"`
+}
+
+type SyncArticleRequest_Update struct {
+	Update *UpdateArticleRequest `protobuf:"bytes,2,opt,name=update,proto3,oneof"`
+}
+
+type SyncArticleRequest_Delete struct {
+	Delete *DeleteArticleRequest `protobuf:"bytes,3,opt,name=delete,proto3,oneof"`
+}
+
+func (*SyncArticleRequest_Create) isSyncArticleRequest_Change() {}
+
+func (*SyncArticleRequest_Update) isSyncArticleRequest_Change() {}
+
+func (*SyncArticleRequest_Delete) isSyncArticleRequest_Change() {}
+
+type SyncArticleReply struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Types that are valid to be assigned to Result:
+	//
+	//	*SyncArticleReply_Created
+	//	*SyncArticleReply_Updated
+	//	*SyncArticleReply_DeletedId
+	Result        isSyncArticleReply_Result `protobuf_oneof:"result"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SyncArticleReply) Reset() {
+	*x = SyncArticleReply{}
+	mi := &file_article_article_proto_msgTypes[13]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SyncArticleReply) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SyncArticleReply) ProtoMessage() {}
+
+func (x *SyncArticleReply) ProtoReflect() protoreflect.Message {
+	mi := &file_article_article_proto_msgTypes[13]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SyncArticleReply.ProtoReflect.Descriptor instead.
+func (*SyncArticleReply) Descriptor() ([]byte, []int) {
+	return file_article_article_proto_rawDescGZIP(), []int{13}
+}
+
+func (x *SyncArticleReply) GetResult() isSyncArticleReply_Result {
+	if x != nil {
+		return x.Result
+	}
+	return nil
+}
+
+func (x *SyncArticleReply) GetCreated() *ArticleInfo {
+	if x != nil {
+		if x, ok := x.Result.(*SyncArticleReply_Created); ok {
+			return x.Created
+		}
+	}
+	return nil
+}
+
+func (x *SyncArticleReply) GetUpdated() *ArticleInfo {
+	if x != nil {
+		if x, ok := x.Result.(*SyncArticleReply_Updated); ok {
+			return x.Updated
+		}
+	}
+	return nil
+}
+
+func (x *SyncArticleReply) GetDeletedId() int64 {
+	if x != nil {
+		if x, ok := x.Result.(*SyncArticleReply_DeletedId); ok {
+			return x.DeletedId
+		}
+	}
+	return 0
+}
+
+type isSyncArticleReply_Result interface {
+	isSyncArticleReply_Result()
+}
+
+type SyncArticleReply_Created struct {
+	Created *ArticleInfo `protobuf:"bytes,1,opt,name=created,proto3,oneof"`
+}
+
+type SyncArticleReply_Updated struct {
+	Updated *ArticleInfo `protobuf:"bytes,2,opt,name=updated,proto3,oneof"`
+}
+
+type SyncArticleReply_DeletedId struct {
+	DeletedId int64 `protobuf:"varint,3,opt,name=deleted_id,json=deletedId,proto3,oneof"`
+}
+
+func (*SyncArticleReply_Created) isSyncArticleReply_Result() {}
+
+func (*SyncArticleReply_Updated) isSyncArticleReply_Result() {}
+
+func (*SyncArticleReply_DeletedId) isSyncArticleReply_Result() {}
+
 var File_article_article_proto protoreflect.FileDescriptor
 
 const file_article_article_proto_rawDesc = "" +
 	"\n" +
-	"\x15article/article.proto\x12\aarticle\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/api/field_behavior.proto\"l\n" +
+	"\x15article/article.proto\x12\aarticle\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a google/protobuf/field_mask.proto\"l\n" +
 	"\vArticleInfo\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x14\n" +
 	"\x05title\x18\x02 \x01(\tR\x05title\x12\x18\n" +
@@ -663,13 +902,15 @@ const file_article_article_proto_rawDesc = "" +
 	"\n" +
 	"student_id\x18\x03 \x01(\x03B\x03\xe0A\x02R\tstudentId\"D\n" +
 	"\x12CreateArticleReply\x12.\n" +
-	"\aarticle\x18\x01 \x01(\v2\x14.article.ArticleInfoR\aarticle\"\x84\x01\n" +
+	"\aarticle\x18\x01 \x01(\v2\x14.article.ArticleInfoR\aarticle\"\xb7\x01\n" +
 	"\x14UpdateArticleRequest\x12\x13\n" +
-	"\x02id\x18\x01 \x01(\x03B\x03\xe0A\x02R\x02id\x12\x19\n" +
-	"\x05title\x18\x02 \x01(\tB\x03\xe0A\x02R\x05title\x12\x18\n" +
-	"\acontent\x18\x03 \x01(\tR\acontent\x12\"\n" +
+	"\x02id\x18\x01 \x01(\x03B\x03\xe0A\x02R\x02id\x12\x14\n" +
+	"\x05title\x18\x02 \x01(\tR\x05title\x12\x18\n" +
+	"\acontent\x18\x03 \x01(\tR\acontent\x12\x1d\n" +
 	"\n" +
-	"student_id\x18\x04 \x01(\x03B\x03\xe0A\x02R\tstudentId\"D\n" +
+	"student_id\x18\x04 \x01(\x03R\tstudentId\x12;\n" +
+	"\vupdate_mask\x18\x05 \x01(\v2\x1a.google.protobuf.FieldMaskR\n" +
+	"updateMask\"D\n" +
 	"\x12UpdateArticleReply\x12.\n" +
 	"\aarticle\x18\x01 \x01(\v2\x14.article.ArticleInfoR\aarticle\"+\n" +
 	"\x14DeleteArticleRequest\x12\x13\n" +
@@ -679,25 +920,42 @@ const file_article_article_proto_rawDesc = "" +
 	"\x11GetArticleRequest\x12\x13\n" +
 	"\x02id\x18\x01 \x01(\x03B\x03\xe0A\x02R\x02id\"A\n" +
 	"\x0fGetArticleReply\x12.\n" +
-	"\aarticle\x18\x01 \x01(\v2\x14.article.ArticleInfoR\aarticle\"F\n" +
+	"\aarticle\x18\x01 \x01(\v2\x14.article.ArticleInfoR\aarticle\"p\n" +
 	"\x13ListArticlesRequest\x12\x12\n" +
 	"\x04page\x18\x01 \x01(\x05R\x04page\x12\x1b\n" +
-	"\tpage_size\x18\x02 \x01(\x05R\bpageSize\"q\n" +
+	"\tpage_size\x18\x02 \x01(\x05R\bpageSize\x12\x12\n" +
+	"\x04sort\x18\x03 \x01(\tR\x04sort\x12\x14\n" +
+	"\x05title\x18\x04 \x01(\tR\x05title\"\x9b\x01\n" +
 	"\x1aListStudentArticlesRequest\x12\"\n" +
 	"\n" +
 	"student_id\x18\x01 \x01(\x03B\x03\xe0A\x02R\tstudentId\x12\x12\n" +
 	"\x04page\x18\x02 \x01(\x05R\x04page\x12\x1b\n" +
-	"\tpage_size\x18\x03 \x01(\x05R\bpageSize\"[\n" +
+	"\tpage_size\x18\x03 \x01(\x05R\bpageSize\x12\x12\n" +
+	"\x04sort\x18\x04 \x01(\tR\x04sort\x12\x14\n" +
+	"\x05title\x18\x05 \x01(\tR\x05title\"[\n" +
 	"\x11ListArticlesReply\x120\n" +
 	"\barticles\x18\x01 \x03(\v2\x14.article.ArticleInfoR\barticles\x12\x14\n" +
-	"\x05count\x18\x02 \x01(\x05R\x05count2\xfa\x04\n" +
+	"\x05count\x18\x02 \x01(\x05R\x05count\"\xc9\x01\n" +
+	"\x12SyncArticleRequest\x127\n" +
+	"\x06create\x18\x01 \x01(\v2\x1d.article.CreateArticleRequestH\x00R\x06create\x127\n" +
+	"\x06update\x18\x02 \x01(\v2\x1d.article.UpdateArticleRequestH\x00R\x06update\x127\n" +
+	"\x06delete\x18\x03 \x01(\v2\x1d.article.DeleteArticleRequestH\x00R\x06deleteB\b\n" +
+	"\x06change\"\xa1\x01\n" +
+	"\x10SyncArticleReply\x120\n" +
+	"\acreated\x18\x01 \x01(\v2\x14.article.ArticleInfoH\x00R\acreated\x120\n" +
+	"\aupdated\x18\x02 \x01(\v2\x14.article.ArticleInfoH\x00R\aupdated\x12\x1f\n" +
+	"\n" +
+	"deleted_id\x18\x03 \x01(\x03H\x00R\tdeletedIdB\b\n" +
+	"\x06result2\xc4\x06\n" +
 	"\x0eArticleService\x12a\n" +
 	"\rCreateArticle\x12\x1d.article.CreateArticleRequest\x1a\x1b.article.CreateArticleReply\"\x14\x82\xd3\xe4\x93\x02\x0e:\x01*\"\t/articles\x12f\n" +
 	"\rUpdateArticle\x12\x1d.article.UpdateArticleRequest\x1a\x1b.article.UpdateArticleReply\"\x19\x82\xd3\xe4\x93\x02\x13:\x01*\x1a\x0e/articles/{id}\x12c\n" +
 	"\rDeleteArticle\x12\x1d.article.DeleteArticleRequest\x1a\x1b.article.DeleteArticleReply\"\x16\x82\xd3\xe4\x93\x02\x10*\x0e/articles/{id}\x12Z\n" +
 	"\n" +
 	"GetArticle\x12\x1a.article.GetArticleRequest\x1a\x18.article.GetArticleReply\"\x16\x82\xd3\xe4\x93\x02\x10\x12\x0e/articles/{id}\x12[\n" +
-	"\fListArticles\x12\x1c.article.ListArticlesRequest\x1a\x1a.article.ListArticlesReply\"\x11\x82\xd3\xe4\x93\x02\v\x12\t/articles\x12\x7f\n" +
+	"\fListArticles\x12\x1c.article.ListArticlesRequest\x1a\x1a.article.ListArticlesReply\"\x11\x82\xd3\xe4\x93\x02\v\x12\t/articles\x12a\n" +
+	"\x0eStreamArticles\x12\x1c.article.ListArticlesRequest\x1a\x14.article.ArticleInfo\"\x19\x82\xd3\xe4\x93\x02\x13\x12\x11/streams/articles0\x01\x12e\n" +
+	"\fSyncArticles\x12\x1b.article.SyncArticleRequest\x1a\x19.article.SyncArticleReply\"\x19\x82\xd3\xe4\x93\x02\x13:\x01*\"\x0e/sync/articles(\x010\x01\x12\x7f\n" +
 	"\x13ListStudentArticles\x12#.article.ListStudentArticlesRequest\x1a\x1a.article.ListArticlesReply\"'\x82\xd3\xe4\x93\x02!\x12\x1f/students/{student_id}/articlesB!Z\x1fdemo2kratos/api/article;articleb\x06proto3"
 
 var (
@@ -712,7 +970,7 @@ func file_article_article_proto_rawDescGZIP() []byte {
 	return file_article_article_proto_rawDescData
 }
 
-var file_article_article_proto_msgTypes = make([]protoimpl.MessageInfo, 12)
+var file_article_article_proto_msgTypes = make([]protoimpl.MessageInfo, 14)
 var file_article_article_proto_goTypes = []any{
 	(*ArticleInfo)(nil),                // 0: article.ArticleInfo
 	(*CreateArticleRequest)(nil),       // 1: article.CreateArticleRequest
@@ -726,29 +984,42 @@ var file_article_article_proto_goTypes = []any{
 	(*ListArticlesRequest)(nil),        // 9: article.ListArticlesRequest
 	(*ListStudentArticlesRequest)(nil), // 10: article.ListStudentArticlesRequest
 	(*ListArticlesReply)(nil),          // 11: article.ListArticlesReply
+	(*SyncArticleRequest)(nil),         // 12: article.SyncArticleRequest
+	(*SyncArticleReply)(nil),           // 13: article.SyncArticleReply
+	(*fieldmaskpb.FieldMask)(nil),      // 14: google.protobuf.FieldMask
 }
 var file_article_article_proto_depIdxs = []int32{
 	0,  // 0: article.CreateArticleReply.article:type_name -> article.ArticleInfo
-	0,  // 1: article.UpdateArticleReply.article:type_name -> article.ArticleInfo
-	0,  // 2: article.GetArticleReply.article:type_name -> article.ArticleInfo
-	0,  // 3: article.ListArticlesReply.articles:type_name -> article.ArticleInfo
-	1,  // 4: article.ArticleService.CreateArticle:input_type -> article.CreateArticleRequest
-	3,  // 5: article.ArticleService.UpdateArticle:input_type -> article.UpdateArticleRequest
-	5,  // 6: article.ArticleService.DeleteArticle:input_type -> article.DeleteArticleRequest
-	7,  // 7: article.ArticleService.GetArticle:input_type -> article.GetArticleRequest
-	9,  // 8: article.ArticleService.ListArticles:input_type -> article.ListArticlesRequest
-	10, // 9: article.ArticleService.ListStudentArticles:input_type -> article.ListStudentArticlesRequest
-	2,  // 10: article.ArticleService.CreateArticle:output_type -> article.CreateArticleReply
-	4,  // 11: article.ArticleService.UpdateArticle:output_type -> article.UpdateArticleReply
-	6,  // 12: article.ArticleService.DeleteArticle:output_type -> article.DeleteArticleReply
-	8,  // 13: article.ArticleService.GetArticle:output_type -> article.GetArticleReply
-	11, // 14: article.ArticleService.ListArticles:output_type -> article.ListArticlesReply
-	11, // 15: article.ArticleService.ListStudentArticles:output_type -> article.ListArticlesReply
-	10, // [10:16] is the sub-list for method output_type
-	4,  // [4:10] is the sub-list for method input_type
-	4,  // [4:4] is the sub-list for extension type_name
-	4,  // [4:4] is the sub-list for extension extendee
-	0,  // [0:4] is the sub-list for field type_name
+	14, // 1: article.UpdateArticleRequest.update_mask:type_name -> google.protobuf.FieldMask
+	0,  // 2: article.UpdateArticleReply.article:type_name -> article.ArticleInfo
+	0,  // 3: article.GetArticleReply.article:type_name -> article.ArticleInfo
+	0,  // 4: article.ListArticlesReply.articles:type_name -> article.ArticleInfo
+	1,  // 5: article.SyncArticleRequest.create:type_name -> article.CreateArticleRequest
+	3,  // 6: article.SyncArticleRequest.update:type_name -> article.UpdateArticleRequest
+	5,  // 7: article.SyncArticleRequest.delete:type_name -> article.DeleteArticleRequest
+	0,  // 8: article.SyncArticleReply.created:type_name -> article.ArticleInfo
+	0,  // 9: article.SyncArticleReply.updated:type_name -> article.ArticleInfo
+	1,  // 10: article.ArticleService.CreateArticle:input_type -> article.CreateArticleRequest
+	3,  // 11: article.ArticleService.UpdateArticle:input_type -> article.UpdateArticleRequest
+	5,  // 12: article.ArticleService.DeleteArticle:input_type -> article.DeleteArticleRequest
+	7,  // 13: article.ArticleService.GetArticle:input_type -> article.GetArticleRequest
+	9,  // 14: article.ArticleService.ListArticles:input_type -> article.ListArticlesRequest
+	9,  // 15: article.ArticleService.StreamArticles:input_type -> article.ListArticlesRequest
+	12, // 16: article.ArticleService.SyncArticles:input_type -> article.SyncArticleRequest
+	10, // 17: article.ArticleService.ListStudentArticles:input_type -> article.ListStudentArticlesRequest
+	2,  // 18: article.ArticleService.CreateArticle:output_type -> article.CreateArticleReply
+	4,  // 19: article.ArticleService.UpdateArticle:output_type -> article.UpdateArticleReply
+	6,  // 20: article.ArticleService.DeleteArticle:output_type -> article.DeleteArticleReply
+	8,  // 21: article.ArticleService.GetArticle:output_type -> article.GetArticleReply
+	11, // 22: article.ArticleService.ListArticles:output_type -> article.ListArticlesReply
+	0,  // 23: article.ArticleService.StreamArticles:output_type -> article.ArticleInfo
+	13, // 24: article.ArticleService.SyncArticles:output_type -> article.SyncArticleReply
+	11, // 25: article.ArticleService.ListStudentArticles:output_type -> article.ListArticlesReply
+	18, // [18:26] is the sub-list for method output_type
+	10, // [10:18] is the sub-list for method input_type
+	10, // [10:10] is the sub-list for extension type_name
+	10, // [10:10] is the sub-list for extension extendee
+	0,  // [0:10] is the sub-list for field type_name
 }
 
 func init() { file_article_article_proto_init() }
@@ -756,13 +1027,23 @@ func file_article_article_proto_init() {
 	if File_article_article_proto != nil {
 		return
 	}
+	file_article_article_proto_msgTypes[12].OneofWrappers = []any{
+		(*SyncArticleRequest_Create)(nil),
+		(*SyncArticleRequest_Update)(nil),
+		(*SyncArticleRequest_Delete)(nil),
+	}
+	file_article_article_proto_msgTypes[13].OneofWrappers = []any{
+		(*SyncArticleReply_Created)(nil),
+		(*SyncArticleReply_Updated)(nil),
+		(*SyncArticleReply_DeletedId)(nil),
+	}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_article_article_proto_rawDesc), len(file_article_article_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   12,
+			NumMessages:   14,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

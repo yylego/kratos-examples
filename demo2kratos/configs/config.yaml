@@ -8,4 +8,6 @@ server:
 data:
   database:
     driver: postgres
+    debug: false
+    auto_migrate: true
     source: ${DATABASE_SOURCE:host=localhost port=5432 user=postgres password=123 dbname=kratos_examples_db sslmode=disable}

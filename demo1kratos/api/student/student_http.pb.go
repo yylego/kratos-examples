@@ -21,6 +21,8 @@ const OperationStudentServiceCreateStudent = "/student.StudentService/CreateStud
 const OperationStudentServiceDeleteStudent = "/student.StudentService/DeleteStudent"
 const OperationStudentServiceGetStudent = "/student.StudentService/GetStudent"
 const OperationStudentServiceListStudents = "/student.StudentService/ListStudents"
+const OperationStudentServiceStreamStudents = "/student.StudentService/StreamStudents"
+const OperationStudentServiceSyncStudents = "/student.StudentService/SyncStudents"
 const OperationStudentServiceUpdateStudent = "/student.StudentService/UpdateStudent"
 
 type StudentServiceHTTPServer interface {
@@ -28,6 +30,12 @@ type StudentServiceHTTPServer interface {
 	DeleteStudent(context.Context, *DeleteStudentRequest) (*DeleteStudentReply, error)
 	GetStudent(context.Context, *GetStudentRequest) (*GetStudentReply, error)
 	ListStudents(context.Context, *ListStudentsRequest) (*ListStudentsReply, error)
+	// StreamStudents Stream one page of students, then close the stream.
+	// 逐条发送一页学生记录，发完即结束。
+	StreamStudents(*ListStudentsRequest, StudentService_StreamStudentsServer) error
+	// SyncStudents Send a result with each change. Each change commits on its own.
+	// 每条变更独立提交，按请求顺序逐条返回结果。
+	SyncStudents(StudentService_SyncStudentsServer) error
 	UpdateStudent(context.Context, *UpdateStudentRequest) (*UpdateStudentReply, error)
 }
 
@@ -38,6 +46,31 @@ func RegisterStudentServiceHTTPServer(s *http.Server, srv StudentServiceHTTPServ
 	r.Handle("DELETE", "/students/{id}", _StudentService_DeleteStudent0_HTTP_Handler(srv))
 	r.Handle("GET", "/students/{id}", _StudentService_GetStudent0_HTTP_Handler(srv))
 	r.Handle("GET", "/students", _StudentService_ListStudents0_HTTP_Handler(srv))
+	r.Handle("GET", "/streams/students", _StudentService_StreamStudents0_HTTP_Handler(srv))
+	r.Handle("GET", "/sync/students", _StudentService_SyncStudents0_HTTP_Handler(srv))
+}
+
+type StudentService_StreamStudentsHTTPServer struct {
+	http.ServerStream
+}
+
+func (x *StudentService_StreamStudentsHTTPServer) Send(m *StudentInfo) error {
+	return x.ServerStream.Send(m)
+}
+
+type StudentService_SyncStudentsHTTPServer struct {
+	http.ServerStream
+}
+
+func (x *StudentService_SyncStudentsHTTPServer) Send(m *SyncStudentReply) error {
+	return x.ServerStream.Send(m)
+}
+func (x *StudentService_SyncStudentsHTTPServer) Recv() (*SyncStudentRequest, error) {
+	m := new(SyncStudentRequest)
+	if err := x.ServerStream.Recv(m); err != nil {
+		return nil, err
+	}
+	return m, nil
 }
 
 func _StudentService_CreateStudent0_HTTP_Handler(srv StudentServiceHTTPServer) func(ctx http.Context) error {
@@ -144,11 +177,50 @@ func _StudentService_ListStudents0_HTTP_Handler(srv StudentServiceHTTPServer) fu
 	}
 }
 
+func _StudentService_StreamStudents0_HTTP_Handler(srv StudentServiceHTTPServer) func(ctx http.Context) error {
+	return func(ctx http.Context) error {
+		var in ListStudentsRequest
+		if err := ctx.BindQuery(&in); err != nil {
+			return err
+		}
+		stream := http.NewServerSentEventServerStream(ctx)
+		http.SetOperation(ctx, OperationStudentServiceStreamStudents)
+		h := ctx.Middleware(func(ctx context.Context, req interface{}) (interface{}, error) {
+			stream.SetContext(ctx)
+			return nil, srv.StreamStudents(req.(*ListStudentsRequest), &StudentService_StreamStudentsHTTPServer{ServerStream: stream})
+		})
+		_, err := h(ctx, &in)
+		return stream.Close(err)
+	}
+}
+
+func _StudentService_SyncStudents0_HTTP_Handler(srv StudentServiceHTTPServer) func(ctx http.Context) error {
+	return func(ctx http.Context) error {
+		stream, err := http.NewWebSocketServerStream(ctx)
+		if err != nil {
+			return err
+		}
+		http.SetOperation(ctx, OperationStudentServiceSyncStudents)
+		h := ctx.Middleware(func(ctx context.Context, req interface{}) (interface{}, error) {
+			stream.SetContext(ctx)
+			return nil, srv.SyncStudents(&StudentService_SyncStudentsHTTPServer{ServerStream: stream})
+		})
+		_, err = h(ctx, nil)
+		return stream.Close(err)
+	}
+}
+
 type StudentServiceHTTPClient interface {
 	CreateStudent(ctx context.Context, req *CreateStudentRequest, opts ...http.CallOption) (rsp *CreateStudentReply, err error)
 	DeleteStudent(ctx context.Context, req *DeleteStudentRequest, opts ...http.CallOption) (rsp *DeleteStudentReply, err error)
 	GetStudent(ctx context.Context, req *GetStudentRequest, opts ...http.CallOption) (rsp *GetStudentReply, err error)
 	ListStudents(ctx context.Context, req *ListStudentsRequest, opts ...http.CallOption) (rsp *ListStudentsReply, err error)
+	// StreamStudents Stream one page of students, then close the stream.
+	// 逐条发送一页学生记录，发完即结束。
+	StreamStudents(ctx context.Context, req *ListStudentsRequest, opts ...http.CallOption) (StudentService_StreamStudentsClient, error)
+	// SyncStudents Send a result with each change. Each change commits on its own.
+	// 每条变更独立提交，按请求顺序逐条返回结果。
+	SyncStudents(ctx context.Context, opts ...http.CallOption) (StudentService_SyncStudentsClient, error)
 	UpdateStudent(ctx context.Context, req *UpdateStudentRequest, opts ...http.CallOption) (rsp *UpdateStudentReply, err error)
 }
 
@@ -158,6 +230,64 @@ type StudentServiceHTTPClientImpl struct {
 
 func NewStudentServiceHTTPClient(client *http.Client) StudentServiceHTTPClient {
 	return &StudentServiceHTTPClientImpl{client}
+}
+
+type StudentService_StreamStudentsHTTPClient struct {
+	http.ClientStream
+}
+
+func (x *StudentService_StreamStudentsHTTPClient) Recv() (*StudentInfo, error) {
+	m := new(StudentInfo)
+	if err := x.ClientStream.Recv(m); err != nil {
+		return nil, err
+	}
+	return m, nil
+}
+
+type StudentService_SyncStudentsHTTPClient struct {
+	http.ClientStream
+	ctx     context.Context
+	cc      *http.Client
+	pattern string
+	opts    []http.CallOption
+}
+
+func (x *StudentService_SyncStudentsHTTPClient) open(m *SyncStudentRequest) error {
+	if x.ClientStream != nil {
+		return nil
+	}
+	opts := x.opts
+	path := http.BuildPath(x.pattern, m)
+	stream, err := x.cc.WebSocket(x.ctx, path, opts...)
+	if err != nil {
+		return err
+	}
+	x.ClientStream = stream
+	return nil
+}
+
+func (x *StudentService_SyncStudentsHTTPClient) CloseSend() error {
+	if err := x.open(nil); err != nil {
+		return err
+	}
+	return x.ClientStream.CloseSend()
+}
+
+func (x *StudentService_SyncStudentsHTTPClient) Send(m *SyncStudentRequest) error {
+	if err := x.open(m); err != nil {
+		return err
+	}
+	return x.ClientStream.Send(m)
+}
+func (x *StudentService_SyncStudentsHTTPClient) Recv() (*SyncStudentReply, error) {
+	if err := x.open(nil); err != nil {
+		return nil, err
+	}
+	m := new(SyncStudentReply)
+	if err := x.ClientStream.Recv(m); err != nil {
+		return nil, err
+	}
+	return m, nil
 }
 
 func (c *StudentServiceHTTPClientImpl) CreateStudent(ctx context.Context, in *CreateStudentRequest, opts ...http.CallOption) (*CreateStudentReply, error) {
@@ -223,6 +353,37 @@ func (c *StudentServiceHTTPClientImpl) ListStudents(ctx context.Context, in *Lis
 		return nil, err
 	}
 	return &out, nil
+}
+
+// StreamStudents Stream one page of students, then close the stream.
+// 逐条发送一页学生记录，发完即结束。
+func (c *StudentServiceHTTPClientImpl) StreamStudents(ctx context.Context, in *ListStudentsRequest, opts ...http.CallOption) (StudentService_StreamStudentsClient, error) {
+	pattern := "/streams/students"
+	path := http.BuildPath(pattern, in, http.WithQueryParams())
+	opts = append([]http.CallOption{
+		http.Accept("text/event-stream"),
+		http.ContentType("application/protojson"),
+		http.Operation(OperationStudentServiceStreamStudents),
+		http.PathTemplate(pattern),
+	}, opts...)
+	stream, err := c.cc.ServerSentEvent(ctx, "GET", path, nil, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return &StudentService_StreamStudentsHTTPClient{ClientStream: stream}, nil
+}
+
+// SyncStudents Send a result with each change. Each change commits on its own.
+// 每条变更独立提交，按请求顺序逐条返回结果。
+func (c *StudentServiceHTTPClientImpl) SyncStudents(ctx context.Context, opts ...http.CallOption) (StudentService_SyncStudentsClient, error) {
+	pattern := "/sync/students"
+	opts = append([]http.CallOption{
+		http.Accept("application/protojson"),
+		http.ContentType("application/protojson"),
+		http.Operation(OperationStudentServiceSyncStudents),
+		http.PathTemplate(pattern),
+	}, opts...)
+	return &StudentService_SyncStudentsHTTPClient{ctx: ctx, cc: c.cc, pattern: pattern, opts: opts}, nil
 }
 
 func (c *StudentServiceHTTPClientImpl) UpdateStudent(ctx context.Context, in *UpdateStudentRequest, opts ...http.CallOption) (*UpdateStudentReply, error) {

@@ -27,76 +27,76 @@ Demo projects built with the Go-Kratos framework.
 
 > If you are an AI coding assistant, read this whole section and understand it before doing anything.
 >
-> **⭐ The single most important point: none of the rules and flows below are arbitrary constraints we impose on you — they are the natural, self-evident outcome of grasping this project's positioning and the meaning of each of its parts. So don't memorize the items; understand the principles. Once the principles click, you can derive these flows yourself, and you won't go off the rails.**
+> **⭐ The main point: these rules and workflows follow from the project's purpose and the role of each part. Understand those principles instead of memorizing a checklist; the intended workflow then follows from that understanding.**
 
-**Positioning:** `kratos-examples` is a **standard demo stump** built on [Go-Kratos](https://go-kratos.dev) — a clean, idiomatic Kratos project, and the shared base template behind 20+ downstream specialized demo forks. It is **not** a custom framework — it is the classic Kratos standard layout, familiar ground, so don't treat it as strange and guess from scratch.
+**Positioning:** `kratos-examples` is a **standard demo stump** built on [Go-Kratos](https://go-kratos.dev) — a clean, idiomatic Kratos project, and the shared base template behind 20+ specialized demo forks. It uses the classic Kratos standard layout, not a custom framework; follow established Kratos practices instead of guessing how it works.
 
 **Background (where it sits in the ecosystem — the bridge):** this project is not standalone; it sits in the middle of a chain, connecting top and bottom:
 
-- **Below (the foundation):** the yylego ecosystem has a set of solid, reusable underlying Kratos wrapper packages — e.g. `kratos-ping`, `kratos-gorm` / `gormrepo`, `kratos-zap`, `kratos-ebz`, `kratos-i18n`, `kratos-trace`. **Those are the "products"**, the ones others `go get`.
-- **Middle (this project):** `kratos-examples` is the **demo layer**. The source project (stump) shows "how you write it in plain Kratos, without those wrappers"; each fork shows "what the same thing becomes, and the gain, once you adopt one underlying package".
-- **Above (the consumer / you, the AI):** to learn what an underlying package does give you, you don't need to read its source — just look at the matching fork's [changes/](./changes), the auto-extracted, zero-noise answer.
+- **Below (the foundation):** the yylego ecosystem has reusable Kratos packages — e.g. `kratos-ping`, `kratos-gorm` / `gormrepo`, `kratos-zap`, `kratos-ebz`, `kratos-i18n`, `kratos-trace`. **Those are the "products"**, installed with `go get`.
+- **Middle (this project):** `kratos-examples` provides the **demos**. The source project shows plain Kratos code; each fork shows how adopting one ecosystem package changes that code and what it adds.
+- **Above (the audience, including AI assistants):** the matching fork's [changes/](./changes) shows the package's contribution as an extracted diff, without requiring a reading of its implementation.
 
-So a fork's name tends to map to the underlying package it demonstrates (`ping`→`kratos-ping`, `gorm`→`gormrepo`, `zap`→`kratos-zap`, …). **A fork's entire mission is to clearly demonstrate that one underlying package.**
+So a fork's name tends to map to the package it demonstrates (`ping`→`kratos-ping`, `gorm`→`gormrepo`, `zap`→`kratos-zap`, …). **A fork's purpose is to demonstrate that one package.**
 
 **Two core sub-modules:**
 
 - `demo1kratos` — Student CRUD microservice
 - `demo2kratos` — Article CRUD microservice
 
-Both are textbook Kratos layouts: `cmd/` entry point + `internal/{biz,data,service,server}` layers + `api/**/*.proto` contracts + `configs/config.yaml`, with proto-first design, Wire dependency injection, and dual gRPC/HTTP transport. The two demos share one PostgreSQL database via GORM; an article (demo2) references a student (demo1) via `StudentID` and demonstrates relationship logic such as cascade delete and existence checks; in some forks (e.g. `trace` / `nacos`) demo2 also makes cross-service calls into demo1.
+Both use the standard Kratos layout: `cmd/` starts the service, `internal/{biz,data,service,server}` separates responsibilities, `api/**/*.proto` defines contracts, and `configs/config.yaml` holds settings. The design uses proto contracts, Wire injection, and both gRPC/HTTP transports. The demos share one PostgreSQL database via GORM; an article (demo2) references a student (demo1) via `StudentID`, with cascade deletion and existence checks. In some forks (e.g. `trace` / `nacos`), demo2 also sends cross-service requests to demo1.
 
 **A few basic facts (don't get them wrong):**
 
-- This is a **learning / comparison** project, but the code is written to **genuine production standards** (true cascade deletes, true transaction locks, precise error codes) — that's what makes the comparison trustworthy and instructive, so **don't cut corners just because "it is a mere demo".**
+- This is a **learning / comparison** project with **production requirements**: cascade deletes, transaction locks, and precise error codes keep the comparison grounded in working code. **Keep those requirements intact in demos.**
 - It is a **Go multi-module repo**: one root module + two sub-modules, `demo1kratos` and `demo2kratos`.
-- **Each fork is its own independent repository** (an independent clone), not a git submodule.
+- **Each fork is an independent repo** with its own clone, not a git submodule.
 
 **How to build / run (the commands sit in the Makefile — no need to fumble):**
 
-- Enter a sub-project `demo1kratos` / `demo2kratos`, run `make all` (generates api+config+wire) then `make build`
-- Run a service: the standard Kratos way — `go run ./cmd/demo1kratos -conf ./configs/config.yaml` (requires a running PostgreSQL)
+- In `demo1kratos` / `demo2kratos`, run `make all` (generates api+config+wire), then `make build`
+- Run the service with the standard Kratos command: `go run ./cmd/demo1kratos -conf ./configs/config.yaml` (requires PostgreSQL)
 
-**⚠️ Always use the built-in Makefile targets — do NOT improvise your own `go build` commands.** A bare `go build ./...` without `-o` litters stray binaries across the working tree; `make build` collects each artifact under the sub-project's `bin/` directory (the sub-project's `.gitignore` excludes it), keeping the tree clean.
+**Use the Makefile targets to produce service executables.** `make build` places them in each sub-project's ignored `bin/` path. `go build ./...` checks that the packages compile without saving executables; use it as a build check, not to obtain a service executable.
 
 **Before doing anything, work out which one you sit in right now — a "source project" / a "fork project"; here we just make the split plain:**
 
-- **A source project** is the pure stump; its `changes/` always shows `✅ NO CHANGES`. It **cannot have any feature difference** — don't go hunting down "something extra" here, and don't force one in.
+- **A source project** is the shared base; its `changes/` shows `✅ NO CHANGES` once the root references the released sub-modules that match the workspace. Pending edits can produce diffs before that release. Fork-specific features belong in forks.
 - **A fork project** grows from the source, each demonstrating just one underlying feature. **That "changed thing" shows up in a fork alone**, recorded in [changes/](./changes). Read changes/ to see what it adds — and **apart from that one feature, do not rewrite the parts shared with the source.**
 
-**⛔ The single most important rule: apart from the one feature this fork demonstrates, everything else MUST be a perfect match with the source (the stump) — nothing added, nothing removed, nothing changed.** The entire value of this collection is _comparison_: the stump shows "how you write it by default", and a fork shows "the same thing improved, plus one extra capability, using some underlying feature". That gain shows up next to the stump, so the shared parts must line up down to the byte. What you must **not touch**:
+**⛔ Apart from the feature a fork demonstrates, its code must match the source: nothing added, removed, changed.** The collection exists to support _comparison_: the source shows the baseline, and a fork shows the improvement from one ecosystem package. Shared parts must match down to the byte. Preserve these aspects:
 
 - **Interfaces / proto**: rpc method count, message fields, error enums — a perfect match with the source
-- **biz logic**: method count, model fields, error semantics (which failure returns which error code) must match
-- **Relationship & transaction logic**: cascade delete, foreign-key / existence checks, transaction locks — do not simplify any of them away
-- **Each detail**: sort direction, pagination guards, default values, edge-case handling — each of them follows the source
+- **biz logic**: method count, data fields, and error semantics (which failure returns which error code) must match
+- **Relationship & transaction logic**: preserve cascade deletion, foreign key constraints, existence checks and transaction locks
+- **Details**: sort direction, pagination guards, default values, edge cases — each follows the source
 
 **The most common mistake — changing shared code because "I think this should improve".** Classic crashes: the source creates two tables and you make it one; the source has a pagination guard and you delete it; the source sorts DESC and you switch it to ASC; the source returns a set of precise error codes and you collapse them into a single generic `ServerError`. These **demonstrate no feature and pollute the comparison — each of them is wrong.**
 
-**Before changing any shared code, ask yourself: does this change demonstrate the one feature this fork is meant to show?**
+**Before changing shared code, check that the change demonstrates the fork's designated feature:**
 
 - Yes → change it; that is the whole point of this fork.
 - No → then it belongs to **the source itself**: change it in the source (so each fork benefits), else leave it as is. **Do not sneak it into a single fork.**
 
 **Two kinds of fork — each fork is one of these two:**
 
-- **Pure-equivalent**: the same logic, written more elegantly with some wrapper — logic is 100% equivalent to the source; just the _style_ differs.
-- **Pure-extension**: a genuine new capability added on top of the source, while the source's original base logic is **kept as-is**.
+- **Pure-equivalent**: an ecosystem package expresses the same logic with different code; the logic matches the source and the _style_ differs.
+- **Pure-extension**: a new feature extends the source while its existing base logic is **kept as-is**.
 
-**⛔ Translate the source, do not rewrite it — this matters most in "pure-equivalent" forks:** when you rewrite biz with some wrapper, treat it as a **translation** of the source — you may switch language (English identifiers → Chinese) and switch style (plain gorm → gormrepo and other ecosystem idioms), but the **logic must replicate the source 100%**: cascade delete, foreign-key / existence checks, precise error codes — each has to come through intact, **not simplified on your own initiative**. The order stands: first replicate the source's logic, then let the wrapper-based version stand next to the source, to be compared.
+**⛔ Translate the source, do not redesign it — this matters in "pure-equivalent" forks:** expressing biz logic with an ecosystem package is a **translation**. Names can switch from English to Chinese, and plain GORM can become gormrepo code, but the **logic must match the source**: cascade deletion, foreign key constraints, existence checks and precise error codes remain intact. First reproduce that logic, then compare the two implementations.
 
-**If you are asked to change / review a fork — remember "it builds ≠ it's correct", and mechanically align against the source, item by item:**
+**A passing build does not prove a fork matches its source. Compare these aspects:**
 
-- **proto must diff 0 against the source** (rpc method count, message fields, error enums — none may change).
-- **grep a few signals**: are errors all collapsed into one generic code (= translation not complete)? are the cascade / check references still there? is the service method count right? are any model fields missing?
-- **Each demo must be green**: `go build ./...` + `go vet ./...` + `gofmt -l .` (empty output) + (in the `test` fork) `go test ./...`.
-- **Report "done" once you see the green with your own eyes** — don't claim completion on a hunch.
+- **proto must diff 0 against the source**: RPC method count, message fields and error enums must remain unchanged.
+- **Inspect the logic**: distinct errors must retain distinct codes; cascade deletion, existence checks, service methods and data fields must be present.
+- **Each demo must pass**: `go build ./...`, `go vet ./...`, `gofmt -l .` (no output), plus `go test ./...` in the `test` fork.
+- **Report completion once the checks pass** — claims need observed results.
 
-**`changes/` is generated by tests — do not hand-edit those `.md` files.** To update them, change the code and re-run `go test ./...` to regenerate.
+**Tests generate `changes/`; do not hand-edit those `.md` files.** Update the code, then run `make generate` to refresh the reports.
 
-> **Committing `changes/` (multi-module, two-round release):** `changes/` is built by diffing the **published** sub-module versions from the module cache (e.g. `demo1kratos@v0.0.5`) against your local workspace code. While you edit the source before tagging new sub-module versions, your local code sits ahead of the published version, so `changes/` shows diffs — and **that diff captures the record of what you changed, so you commit it as part of round 1** (the sub-module release). Then in round 2 (the root release) you bump the root `go.mod` to the new sub-module versions and re-run `go test ./...`; now base == local, so `changes/` goes back to `✅ NO CHANGES`, which you commit too. So `changes/` travels with each round: diffs at round 1, `✅ NO CHANGES` by round 2 — commit it both times, do not withhold it.
+> **Committing `changes/` (multi-module, two-round release):** generation compares the **published** sub-module versions in the module cache (e.g. `demo1kratos@v0.0.5`) against the workspace code. Pending source edits produce diffs; **commit those reports in round 1** with the sub-module release. In round 2, update the root `go.mod` to the new sub-module versions and regenerate the reports. The baseline then matches the workspace, producing `✅ NO CHANGES`; commit that result too. Include `changes/` in both rounds so it records each release stage.
 
-**The full release / upgrade / sync flow is in the "Upgrade & Sync Approach" section below** — remember the takeaway: **releasing and tagging happens on the source project alone; a fork just gets pushed, stays untagged, and does not drag in tags when syncing from upstream.**
+**The release / upgrade / sync workflow is in "Upgrade & Sync Approach" below.** Release and tag the source project; push forks without tags, and exclude tags when fetching upstream changes.
 
 ## Introduction
 
@@ -151,6 +151,67 @@ The following projects are forked from kratos-examples, each demonstrating diffe
 
 ## Core Features
 
+### Database choices
+
+| Choice     | Reason                                                                                                                                                                                                                                                                                    |
+| ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GORM       | All forks can share the same Go models and transactions without a separate Ent code generation step.                                                                                                                                                                                      |
+| PostgreSQL | Both services need the same rows. Article creation and reassignment take a `FOR SHARE` lock that conflicts with `FOR UPDATE` on student deletion. The upstream tests use SQLite (`:memory:`) within one process. That setup cannot share rows across processes and lacks these row locks. |
+
+### gRPC streams, SSE and WebSocket
+
+| gRPC                               | HTTP                                            | Data flow                                                                                                             |
+| ---------------------------------- | ----------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `StreamStudents`, `StreamArticles` | SSE at `/streams/students`, `/streams/articles` | One list request returns one page, a record at a time, then ends. No subscription to future changes.                  |
+| `SyncStudents`, `SyncArticles`     | WebSocket at `/sync/students`, `/sync/articles` | Send a sequence of changes. Each message selects one of `create`, `update`, `delete` and gets one result in sequence. |
+
+Each change commits on its own. A failure ends the stream and leaves past commits intact. A write can succeed even if the connection drops before the response arrives. Check the record before sending the same change again. The proto POST binding puts the change in the message body. Kratos opens a WebSocket with a GET handshake at the sync path.
+
+With both services running, use Node.js 22.4+ to create a student and update the age on the same connection. The curl commands below read one page from each service.
+
+```bash
+node --input-type=module <<'JS'
+import { once } from 'node:events'
+const socket = new WebSocket('ws://127.0.0.1:8001/sync/students')
+await once(socket, 'open')
+async function send(change) {
+  const next = once(socket, 'message')
+  socket.send(JSON.stringify(change))
+  const [event] = await next
+  console.log(event.data)
+  return JSON.parse(event.data)
+}
+const { created } = await send({ create: { name: 'Lin', age: 18 } })
+await send({ update: { id: created.id, age: 19, updateMask: 'age' } })
+socket.close()
+JS
+```
+
+```bash
+curl -N 'http://127.0.0.1:8001/streams/students?page=1&page_size=10&sort=id%20desc'
+curl -N 'http://127.0.0.1:8002/streams/articles?page=1&page_size=10'
+```
+
+### Updates, sorting and filters
+
+Both PUT endpoints replace the full set of editable fields if you omit `update_mask`. To change a subset, list the fields in a comma-separated string. Fields outside the mask remain intact. A selected field with no value resets to its default. Masks with no paths, unknown paths and attempts to change `id` each return 400.
+
+Use `name`, `age`, `className` on students and `title`, `content`, `studentId` on articles. In gRPC, use the proto paths `class_name` and `student_id`. Names and titles must contain at least one character when selected. A new student ID must match an existing student.
+
+With records at ID 1, these requests change a name, remove article content and list students in class A, oldest first.
+
+```bash
+curl -X PUT http://localhost:8001/students/1 -H 'Content-Type: application/json' -d '{"name":"Lin","update_mask":"name"}'
+curl -X PUT http://localhost:8002/articles/1 -H 'Content-Type: application/json' -d '{"content":"","update_mask":"content"}'
+curl 'http://localhost:8001/students?page=1&page_size=10&class_name=A&sort=age%20desc,name'
+```
+
+Use `class_name` to match a class and `title` to match an exact title on both article lists. A blank value imposes no restriction. The count reflects matches before pagination. Sort options include `id, name, age, class_name` on students and `id, title, student_id` on articles. Each field supports both `asc` (default) and `desc`. Ascending ID breaks ties unless the request specifies how to sort IDs.
+
+### Database options
+
+Both services use `data.database` in `configs/config.yaml`. The sample sets `auto_migrate: true` to sync both tables at startup. A shared PostgreSQL transaction lock lets one instance at a time sync the schema. Set `auto_migrate` to `false` to skip this step. Omitting the option has the same effect. Set `debug: true` to inspect SQL during development. Leave it off in production since logs can include data values.
+
 ### 🛠️ Recommended Toolchain
 
 The kratos-orz ecosystem ships focused utilities. The first entries target the Kratos and proto workflow; the rest are shared Go helpers. Set up each one as you need — each command stands on its own, most IDEs show a run button on the block so a click does the setup, and each repo link opens the complete docs.
@@ -187,7 +248,7 @@ go install github.com/yylego/kratos-errgen/cmd/protoc-gen-orzkratos-errors@lates
 
 #### `wirekratos`
 
-Runs Wire DI in Kratos workspace mode, with framework-aware markers.
+Run `wirekratos gen ./cmd/...` to generate Wire injectors in a Go workspace. Use `go generate ./...` to keep them up to date.
 
 Repo: https://github.com/yylego/kratos-wire
 
@@ -270,29 +331,29 @@ make orz
 
 This project is a multi-module repo: a root module plus two sub-modules (`demo1kratos`, `demo2kratos`). The root references the sub-modules, so a release runs in two rounds — tag the sub-modules first (with the path prefix, e.g. `demo1kratos/v0.0.X`), then bump the root onto the new sub-module versions and tag the root (`v0.0.X`).
 
-**Grasp one basic principle first and each step below then follows:** the two sub-modules `demo1kratos` / `demo2kratos` are **real, referenced Go modules** — the root requires them by version, and `changes/` uses their **published** versions as the comparison baseline. So they must be formally released and tagged; a fork, by contrast, is not `go get`'d, so tagging it is meaningless. And because `changes/` is by definition "the published sub-module version vs. your local code", **each time you edit the source project you must complete the loop "release new sub-module versions → point the root at them → regenerate `changes/`" before the diff returns to zero (`✅ NO CHANGES`) — the release process is, in essence, driving that diff back to zero.**
+**The release sequence follows from module references:** the root requires versioned `demo1kratos` / `demo2kratos` modules, and `changes/` compares those **published** versions against workspace code. Release and tag those modules; forks serve as demos, not imported modules, and need no tags. Source edits return to a zero diff (`✅ NO CHANGES`) once new sub-module versions are released, the root references those versions, and the reports are regenerated.
 
-**It follows that:** just the source project (this upstream) needs releasing and tagging; downstream forks (fork projects) are pure demos, not referenced, so they hold no tags at all — just push once editing wraps up.
+**Release and tag the source project.** Forks are standalone demos without module consumers; push completed changes without tags.
 
-### Source-project release flow (ordered, step by step)
+### Source-project Release Sequence
 
-1. **Upgrade all dependencies and toolchain, but lock the language version.** Bring each dependency and tool to the latest, leaving just the `go` directive (language version) in `go.mod` untouched, and use it to pin the whole flow (e.g. `GOTOOLCHAIN=go<version-in-go.mod>`). **Why: you're upgrading the _ecosystem_ (deps / tools), so the language baseline must stay put; otherwise "upgrading dependencies" quietly bumps the Go version too and turns into an uncontrolled, sweeping change.**
-2. **Regenerate intermediate artifacts.** Once the toolchain is upgraded, regenerate the generated code with the tools (`wire`; `buf generate` when proto changed), so the generated output is fresh with zero drift.
-3. **Verify end to end.** Run all unit tests + all static checks (`go build ./...`, `go vet ./...`, `gofmt -l .`); and **compile the services, start them up, and run a local API test** — just once everything passes do you enter the two release rounds below.
-4. **Round 1 — release the sub-modules.** Commit this round's source changes together with `changes/` (which now carries the diff — precisely the record of "what changed this round") **→ push** → then tag **new versions** of the two sub-modules `demo1kratos` / `demo2kratos` **→ push the tags**.
-5. **Round 2 — release the root.** Bump the root `go.mod` onto the new sub-module versions → re-run `go test ./...` at the root to regenerate `changes/` (now base == local, so it returns to `✅ NO CHANGES`) → **in this round, polish just the root project's own content (root README / comments / docs); do not touch any sub-project (`demo1kratos` / `demo2kratos`) code** → **commit → push** (including this `✅ NO CHANGES` version of changes/) → finally tag the **root module** (`v0.0.X`) **→ push the tag**.
+1. **Upgrade dependencies, tools and Go.** Choose current stable releases, update the `go` directive in `go.mod` as needed, and validate the resulting set of versions. Do not treat an old Go directive as a permanent constraint on upgrades.
+2. **Regenerate artifacts.** Use the upgraded tools to refresh generated code (`wire`; `buf generate` when proto changes), keeping generated files in sync with the sources.
+3. **Validate end to end.** Run the complete test suite and static checks (`go build ./...`, `go vet ./...`, `gofmt -l .`). **Compile and start the services, then test the APIs on this machine.** Proceed to the release rounds once these checks pass.
+4. **Round 1 — release the sub-modules.** Commit the source changes and `changes/` reports **→ push → tag new versions** of `demo1kratos` / `demo2kratos` **→ push the tags**. The reports record this round's differences.
+5. **Round 2 — release the root.** Update the root `go.mod` to the released sub-module versions → regenerate `changes/` (matching versions produce `✅ NO CHANGES`) → **edit root README / comments / docs as needed, without changing sub-module code** → **commit → push**, including the reports → tag the **root module** (`v0.0.X`) **→ push the tag**.
 
-> **Each round is the full sequence "commit → push → tag → push tags": a tag must sit on a commit that has already been pushed to the remote — do not tag straight off a commit that is not yet pushed.**
+> **Each round uses the sequence "commit → push → tag → push tags".** Tags must reference commits that have reached the remote.
 
-> **⛔ Round 2 must not touch sub-project code again — the reason:** once round 1 tags the sub-modules, that code is _frozen_ — the tag (e.g. `demo1kratos@v0.0.6`) is the very baseline each fork's `changes/` diffs against. If you edit sub-project code in round 2 without cutting a new tag, the tag stops matching the code; then each fork comparing against that tag gets spurious diffs that aren't its feature at all, and its `changes/` is ruined. If a sub-project does need more changes, it has to go through round 1 again (a fresh tag) — it must not be slipped into round 2.**
+> **⛔ Keep sub-module code unchanged in round 2.** Round 1 tags (e.g. `demo1kratos@v0.0.6`) establish the baseline used in fork reports. Changing that code without a new release produces differences unrelated to the fork's feature. Subsequent sub-module changes must go through round 1 with new tags.
 
 ### Fork sync flow
 
-**Principle:** a fork is a **living twin** of "the stump + one feature" — when the stump moves forward (e.g. a sweeping Kratos upgrade), that feature has to be re-applied onto the **new stump**. So syncing is not a plain pull; it's "swap in the new pot, then replant the same seedling". Downstream forks each focus on a single feature (trace, gorm, zap, i18n, ...) and sync from this upstream now and then to stay aligned with the newest Kratos version. Key points:
+**Principle:** a fork combines **the base and one feature**. When the base changes (e.g. a Kratos upgrade), adapt that feature to the new base instead of treating sync as a plain merge. Each fork focuses on a single feature (trace, gorm, zap, i18n, ...) and follows upstream upgrades. Main points:
 
-- **Do not sync tags**: don't drag in the upstream's own tags (a fork carries no tags anyway).
-- **Finish the whole merge before pushing.** Resolve conflicts → re-apply this fork's customizations line by line → regenerate code → get tests and checks green → regenerate `changes/`, and just commit/push once everything has landed; **do not push while the merge is unfinished (`MERGE_HEAD` still dangling), and don't drift off mid-merge.**
-- **When the upstream stump changes, the fork's customization must adapt.** Once merged, compare what the stump changed (e.g. a sweeping framework upgrade, API changes) and **re-apply this fork's small set of customizations onto the new code, adapting to the new API**; the blueprint is in `changes/`.
+- **Exclude tags when fetching upstream**: forks have no release tags.
+- **Complete the merge before pushing.** Resolve conflicts → restore the fork's feature on the updated code → regenerate code → pass tests and checks → regenerate `changes/` → commit and push. **Do not push an unfinished merge with `MERGE_HEAD` present.**
+- **Adapt the fork's feature when upstream changes.** Compare the upstream changes, including new APIs, and implement the fork's feature on that updated code; `changes/` records the intended differences.
 - A fork **does not merge back upstream** — each stands as a standalone example.
 
 The utilities above map onto each task: `depbump` handles dependencies, `tago` handles tags, `go-lint` handles format and checks. The exact sequence is best driven one step at a time, not scripted, so the flow adapts to each situation.
@@ -313,7 +374,7 @@ go test -v -run TestGenerateDemo2Changes # Generate demo2.md
 go test -v -run TestGenerateAsideChanges # Generate aside.md
 ```
 
-**In source project:** Files show `✅ NO CHANGES`
+**In source project:** Files show `✅ NO CHANGES` when the workspace matches the released sub-module versions; pending edits show diffs.
 
 **In fork projects:** Files show code differences with syntax highlighting, making it simple to track customizations on GitHub.
 
@@ -337,7 +398,7 @@ The project demonstrates a two-stage validation pattern:
 
 ### Data Access
 
-Both demos use a shared PostgreSQL database via GORM.
+Both demos use a shared PostgreSQL database via GORM. DSN parsing and connection failures return through `NewData` to the startup code.
 
 <!-- TEMPLATE (EN) BEGIN: STANDARD PROJECT FOOTER -->
 <!-- VERSION 2025-11-25 03:52:28.131064 +0000 UTC -->
@@ -372,11 +433,11 @@ New code contributions, follow this process:
 2. **Clone**: Clone the forked project (`git clone https://github.com/yourname/repo-name.git`).
 3. **Navigate**: Navigate to the cloned project (`cd repo-name`)
 4. **Branch**: Create a feature branch (`git checkout -b feature/xxx`).
-5. **Code**: Implement the changes with comprehensive tests
+5. **Code**: Implement the changes, with tests on the main use cases
 6. **Testing**: (Golang project) Ensure tests pass (`go test ./...`) and follow Go code style conventions
 7. **Documentation**: Update documentation to support client-facing changes
 8. **Stage**: Stage changes (`git add .`)
-9. **Commit**: Commit changes (`git commit -m "Add feature xxx"`) ensuring backward compatible code
+9. **Commit**: Commit changes (`git commit -m "Add feature xxx"`)
 10. **Push**: Push to the branch (`git push origin feature/xxx`).
 11. **PR**: Open a merge request on GitHub (on the GitHub webpage) with detailed description.
 

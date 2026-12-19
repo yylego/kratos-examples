@@ -4,6 +4,7 @@ package student;
 
 import "google/api/annotations.proto";
 import "google/api/field_behavior.proto";
+import "google/protobuf/field_mask.proto";
 
 option go_package = "demo1kratos/api/student;student";
 
@@ -33,6 +34,21 @@ service StudentService {
   rpc ListStudents(ListStudentsRequest) returns (ListStudentsReply) {
     option (google.api.http) = {get: "/students"};
   }
+
+  // Stream one page of students, then close the stream.
+  // 逐条发送一页学生记录，发完即结束。
+  rpc StreamStudents(ListStudentsRequest) returns (stream StudentInfo) {
+    option (google.api.http) = {get: "/streams/students"};
+  }
+
+  // Send a result with each change. Each change commits on its own.
+  // 每条变更独立提交，按请求顺序逐条返回结果。
+  rpc SyncStudents(stream SyncStudentRequest) returns (stream SyncStudentReply) {
+    option (google.api.http) = {
+      post: "/sync/students"
+      body: "*"
+    };
+  }
 }
 
 message StudentInfo {
@@ -54,9 +70,12 @@ message CreateStudentReply {
 
 message UpdateStudentRequest {
   int64 id = 1 [(google.api.field_behavior) = REQUIRED];
-  string name = 2 [(google.api.field_behavior) = REQUIRED];
+  string name = 2;
   int32 age = 3;
   string class_name = 4;
+  // Omit to replace all editable fields. JSON paths: name, age, className. A selected name must be nonempty.
+  // 省略时更新全部可写字段。JSON 路径可选 name、age、className，选中的姓名不能为空。
+  google.protobuf.FieldMask update_mask = 5;
 }
 
 message UpdateStudentReply {
@@ -82,9 +101,27 @@ message GetStudentReply {
 message ListStudentsRequest {
   int32 page = 1;
   int32 page_size = 2;
+  string sort = 3;
+  string class_name = 4;
 }
 
 message ListStudentsReply {
   repeated StudentInfo students = 1;
   int32 count = 2;
+}
+
+message SyncStudentRequest {
+  oneof change {
+    CreateStudentRequest create = 1;
+    UpdateStudentRequest update = 2;
+    DeleteStudentRequest delete = 3;
+  }
+}
+
+message SyncStudentReply {
+  oneof result {
+    StudentInfo created = 1;
+    StudentInfo updated = 2;
+    int64 deleted_id = 3;
+  }
 }
